@@ -57,10 +57,16 @@ The spec requires real covers everywhere: grayscale on e-ink, **color** on the p
 - For EPUB/FB2/MOBI (the CRE engine), `document._document:getCoverPageImageData()` returns the book's **original cover image bytes** (JPEG/PNG) (`frontend/document/credocument.lua:556-567`). KOReader turns them grayscale only when it decodes them, because `Pic.color = Device:hasColorScreen()` is false on the PW4 (`frontend/ui/renderimage.lua:120`). So the raw bytes are true color.
 - For PDF/DjVu the "cover" is the first page rendered to a blitbuffer (`koptinterface.lua:391`), which is grayscale on this device.
 
-Cover plan (built in M3/M4):
-1. E-ink: use `BookInfoManager:getBookInfo(filepath, true)` when CoverBrowser has a cached cover (`bookinfomanager.lua:373-396`). Otherwise open the document and use `getCoverPageImage()` (as `FileManagerBookInfo:getCoverImage` does, `filemanagerbookinfo.lua:461-490`). Then scale and save a grayscale thumbnail under `koreader/wrapped/cache/`.
-2. Phone: serve the raw bytes from `getCoverPageImageData()` (color JPEG/PNG), cached under `koreader/wrapped/cache/`. PDF/DjVu fall back to a grayscale JPEG (`base/ffi/jpeg.lua:77`, `Jpeg.encodeToFile`).
-3. Extraction runs lazily, one book per UI tick, after the screens are already showing placeholders. Books with no cover at all are counted and reported.
+What was built (`wrapped/ui/covers.lua`, with the pure parts in `wrapped/core/`):
+1. **Find the file.** The stats only know the partial MD5, so the plugin looks at the paths KOReader already knows (`history.lua` sidecars, the cover-browser cache rows). Then it scans the library folders (depth 4, at most 4000 entries) and matches on `util.partialMD5`, which reads only 12 KB per file. It reproduces `book.md5` exactly (checked on 4 of the owner's books).
+2. **Get the cover, best source first:** a custom cover set in KOReader (`DocSettings:findCustomCoverFile`); then the book file itself (our MOBI/AZW parser, `core/mobi.lua`, then CRE's `getCoverPageImageData()` for EPUB/FB2, then a rendered first page for PDF/CBZ/DjVu); then the cover-browser cache. Only a book with none of these gets the typographic cover, and the count is reported in **About**.
+3. **Cache** under `koreader/wrapped/cache/`: the original image bytes (color, for the phone), a grayscale `<md5>.thumb.png` sized for the largest e-ink use, and `index.json`, which also records misses so a coverless book is not searched again. **Recompute** clears it.
+4. **Never block the UI.** The screens open first, with typographic covers. Covers are then prepared one book per `UIManager:scheduleIn(0.05)` tick, and the screens that show covers redraw once when they are ready.
+
+What the owner's real files showed (2026-12-09, local only):
+- The cover-browser cache had covers for only 2 of the owner's books, at 78x117 px. Most `.mobi` rows say `cover_fetched = Y` but have no image. So **extraction from the book file is the main path** and the cache is the backup.
+- The cache blob is zstd-compressed raw pixels: exactly `cover_bb_stride * cover_h` bytes, type 1 (8-bit gray) on this device (`tests/test_cover_cache.lua`).
+- Calibre-made MOBIs often have no EXTH cover record, and their *first image record* is a logo, a map or a blank. The *first image shown in the text* is the cover. See D12.
 
 ### 1.5 Platform features the later milestones rely on
 | Need | KOReader piece | Where |
@@ -70,7 +76,7 @@ Cover plan (built in M3/M4):
 | HTTP server | `ui/message/simpletcpserver` plugged into the UI loop with `UIManager:insertZMQ` (no polling timer needed) | `plugins/httpinspector.koplugin/main.lua:96-110` |
 | Wi-Fi | `NetworkMgr:isWifiOn/isConnected/runWhenConnected` | `frontend/ui/network/manager.lua:182-713` |
 
-Not yet confirmed: how to read the device's LAN IP address (no helper in `NetworkMgr` turned up yet; to be investigated in M4).
+LAN IP address: `require("ffi/netinfo")`, `NetInfo:new():retrieve()` lists the interfaces with `ipv4` and `wireless` flags. As a fallback, a UDP socket "connected" to a public address reveals the local address with `getsockname()` (no packet is sent). On Kindle the firewall drops incoming connections, so the server opens its port with `iptables` the way `httpinspector.koplugin` does, and closes it again on stop.
 
 ### 1.6 Checked against the owner's real files (2026-12-09)
 `pull-stats.ps1` output, inspected read-only with Python's `sqlite3` module. No personal values are recorded here.
@@ -98,6 +104,14 @@ Not yet confirmed: how to read the device's LAN IP address (no helper in `Networ
 | D8 | Finish date of a `complete` book = the **earlier** of `summary.modified` and the date of its last reading session. If only one of them exists, use that one. | Marking books complete in bulk pushes `modified` later than the real finish, while reopening a finished book pushes the last session later. The earlier of the two is right in both cases. |
 | D9 | Top books and top authors only include books with at least 5 minutes of reading in the year (`MIN_BOOK_SECONDS`). The finished-books wall includes every `complete` book, even with 0 minutes. | This keeps wallpapers and glanced-at documents out of the rankings, while still crediting books that were read elsewhere and then marked complete. |
 | D10 | Local tests run in WSL Ubuntu (`luajit` 2.1, `libsqlite3` 3.45) through `scripts/test.ps1`. | Linux is closer to the Kindle, and the SQL runs on real SQLite through a small FFI binding (`tests/helpers/sqlite.lua`), not a mock. |
+| D11 | Cover lookup is by partial MD5, with the file found from history first and a bounded library scan last. | The stats DB has no paths (1.3), books get moved, and `util.partialMD5` is cheap (12 KB per file). |
+| D12 | MOBI covers: EXTH 201 (cover), then EXTH 202 (thumbnail), then the guide's `cover` reference, then the **first image in text order**, accepted only if it is cover-shaped (at least 4 KB, at least 300 px tall, height 1.1 to 2.2 times the width). | On the owner's Calibre books the first image *record* was a logo, a map or a blank square, but the first image *in the text* was the cover. The shape test rejects logos and maps rather than show a wrong picture. Verified by eye on 8 real books: 7 real covers, 1 with no cover at all. |
+| D13 | Our own pure-Lua MOBI reader (`core/mobi.lua`, PalmDOC decompression) runs before KOReader's CRE engine. | It runs and is tested off-device on real books, it handles the text-order rule above, and it avoids opening a full document in the reader process just for a picture. HUFF/CDIC-compressed books fall through to CRE. |
+| D14 | Covers are prepared asynchronously after the screens open. Screens show the typographic cover until then and redraw once. | PROJECT.md: covers must never block the UI. Decoding a 2 MP JPEG on the PW4 takes noticeable time. |
+| D15 | The share server serves only GET/HEAD for a fixed list of paths. The page, `wrapped.json` and the covers all need a 96-bit random token, compared in constant time. The server stops when the Share screen closes or after 5 idle minutes. | Reading history is private, and the page is plain HTTP on a shared LAN. The router is pure Lua (`core/router.lua`) and unit-tested; the socket glue (`share/server.lua`) stays thin. |
+| D16 | The phone page draws the story cards itself, on a `<canvas>`, from `wrapped.json` and the color covers. | The Kindle has a grayscale screen and little RAM; the phone has color and a fast CPU. Cards come out at exactly 1080x1920 in color, with no image encoding on the device. |
+| D17 | In demo mode every book gets the typographic cover. | The synthetic books have no files, and showing real covers for made-up reading data would be misleading. |
+| D18 | The phone page restores canvas `letterSpacing` to `'0px'`, not to the value it read. | In Chromium a fresh context reports `""`, and assigning `""` is ignored, so tracked text leaked into every later line. Found by eye in the browser preview. |
 
 ## 3. Metric definitions (implemented in M1)
 The pure modules are in `wrapped.koplugin/wrapped/core/`. Each line names its test.
@@ -131,7 +145,18 @@ The pure modules are in `wrapped.koplugin/wrapped/core/`. Each line names its te
 
 **Checked on the owner's real copy** (local only, nothing committed): the pipeline runs on the real schema. The totals match a direct SQL sum, 2 books are found finished (one of them only through its sidecar), and the wallpapers and quickstart guide stay out of the top lists.
 
-## 4. Known limitations
+## 4. Off-device tools
+Nothing in the KOReader UI can run on a PC without a KOReader build, so three small tools cover the gap:
+- **`tools/preview.lua`** renders the 9 e-ink screens to PNG at 1072x1448, with the real screen modules. It borrows KOReader's own `ffi/blitbuffer.lua` (pure-Lua fallback path), FreeType binding and `rendertext.lua` from a source checkout, and stubs the rest (device, cache, logger). Modes: `demo`, `real` (the owner's private copy), `sparse`, `empty`. It caught several real layout bugs before any device test. Differences from the device: the C blitbuffer is not used, and real covers come only from the cover-browser cache (no JPEG decoder).
+  `luajit tools/preview.lua <koreader-source> tmp/preview-demo demo`
+- **`tools/make_json.lua`** writes `tmp/web/wrapped.json` (demo or real) plus real covers in `tmp/web/covers/`, the same data the Kindle serves.
+- **`tools/dev_server.py`** serves the phone page and that data on `127.0.0.1:8765` with the same routes (tokens are ignored). The page was checked in a phone-sized browser viewport with real, demo, one-book, empty and very-long-title data. `stack()` in `cards.js` logs a console warning whenever a card's content would overflow.
+
+## 5. Known limitations
 - Reading times inherit KOReader's per-page clamp (5 s to 120 s by default), so they are approximate.
 - "Finished in a year" depends on the book being marked complete in KOReader, and on its file still being in history (section 1.3).
 - PDF/DjVu covers are grayscale on the phone and story cards (they are rendered pages on a grayscale device). EPUB-family covers are in full color.
+- Some books have no real cover image at all (one of the owner's 8 MOBIs). They get the typographic cover, and **About** reports how many.
+- A MOBI whose first in-text image is a title page, not a cover (the owner's Barnes & Noble *Pride and Prejudice*), shows that title page. It is the book's own picture, so it is kept.
+- The phone page is plain HTTP on the LAN, which is not a "secure context", so the Web Share API with files is often unavailable. The share button only appears when `navigator.canShare({files})` says yes; press-and-hold and download always work.
+- Guest Wi-Fi networks that isolate devices block the phone from reaching the Kindle.

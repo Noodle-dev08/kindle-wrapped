@@ -19,11 +19,13 @@ Resumable checklist. Update after every step. Everything on-device is **untested
   - core/layout.lua: cover_fit, contain (tested).
   - test_cover_cache.lua: zstd blob = stride*h 8-bit pixels (private, 6 covers).
 
+- M3/M4 code (commit f33fe76): screens 3-9, cover widget with typographic fallback, async covers, share router (tested), LAN server, QR screen, PNG export.
+- Preview tool (commit 1a5fef9): tools/preview.lua renders all 9 screens off-device; fixed what it found.
+- Phone page (commit 4f56c7d): web/index.html, style.css, cards.js, app.js; tools/make_json.lua, tools/dev_server.py. Checked in a phone viewport with real, demo, one-book, empty and long-title data; fixed letterSpacing leak, top-book and top-5/authors overflow, ellipsis, long cover words.
+- Docs: README (portfolio), docs/install.md, docs/how-it-works.md (covers, share, tools, D11-D18).
+
 ## Next (in order)
-1. Screens 3-9 (top_book, streak, rhythm, top5, authors, library, share) + typographic fallback cover widget.
-2. Preview renderer (dev tool) to eyeball screens off-device (time-boxed).
-3. Share server, QR, export PNGs; phone page + story cards.
-4. Docs, MORNING.md.
+1. MORNING.md, then stop. Everything else needs the Kindle.
 
 ## Findings / decisions (details in docs/how-it-works.md)
 - Cover cache (bookinfo_cache.sqlite3): only 2 of the owner's books have a cached cover, 78x117 px. Most .mobi rows have cover_fetched=Y but no cover. So extracting from the book file is the main path.
@@ -34,4 +36,6 @@ Resumable checklist. Update after every step. Everything on-device is **untested
 - Demo mode: synthetic books have no files, so their covers are the typographic design (documented).
 
 ## Blockers / needs the owner
-- (none yet)
+- On-device testing (deploy + PROJECT.md section 11 checklist).
+- Pride and Prejudice: keep the title-page image as its cover, or use the typographic cover?
+- display_name for the footer (still empty).

@@ -1,15 +1,73 @@
 # Kindle Wrapped
 
-This folder (`D:\kindle-wrapped`) is the dedicated home of the project. Claude Code works here and saves everything here.
+**A "Spotify Wrapped" for your e-reader.** A KOReader plugin that turns your own reading statistics into a 9-screen recap of your year, drawn for e-ink and shown right on the Kindle. From the last screen your phone can scan a QR code and save nine Instagram-story cards in full color.
 
-What's in it:
-- `PROMPT.md`: the prompt to paste into Claude Code.
-- `CLAUDE.md`, `PROJECT.md`, `SCREENS.md`: the project brief Claude Code reads (design, architecture, data, screens, milestones).
-- `design/`: PNG frames of every screen and the source markup of the prototype.
-- `.gitignore`: already excludes your private reading data.
+Everything runs on the device. No account and no cloud: your reading data never leaves the Kindle, except to a phone on your own Wi-Fi when you choose to share.
 
-How to start:
-1. Open a terminal in this folder (for example `cd D:\kindle-wrapped`) and run `claude`.
-2. Open `PROMPT.md`, copy the text between the lines, and paste it.
+| Intro | Top book | Reading rhythm | Every book finished |
+|---|---|---|---|
+| ![Intro screen](docs/media/eink-01-intro.png) | ![Top book screen](docs/media/eink-03-top_book.png) | ![Rhythm screen](docs/media/eink-05-rhythm.png) | ![Library screen](docs/media/eink-08-library.png) |
 
-Keep this folder off the Kindle drive. The Kindle only ever receives the finished plugin, through `scripts/deploy.ps1`.
+<sub>Demo mode (synthetic sample year), rendered at the Paperwhite's 1072x1448 by the off-device preview tool. Demo books have no files, so they show the typographic cover design. With your own books, the plugin uses each book's real cover.</sub>
+
+> **Status:** v0.1, in development. The core logic is unit-tested (92 tests). The KOReader UI, the share server and the phone page have **not yet been tested on a real device**.
+
+## What you get
+
+1. **Your year**: total hours read, in one big number.
+2. **Hours**: reading time by month, with your biggest month.
+3. **Top book**: the book you spent the most time with, shown with its real cover.
+4. **Streak**: your longest run of reading days, plus a full-year heatmap.
+5. **Rhythm**: your reader archetype (Night Owl, Snack Reader, Binge Reader...) and when in the day you read.
+6. **Top 5**: your five most-read books.
+7. **Authors**: your top author, and the runners-up.
+8. **Library**: a wall of every book you finished. It fits on one screen whether you finished 1 book or 500.
+9. **Share**: a QR code that opens a page on your phone with nine 1080x1920 story cards to save or share. "Save to Kindle" exports the e-ink screens as PNG files instead.
+
+## Install
+
+Short version: copy `wrapped.koplugin/` into `koreader/plugins/` on your e-reader and restart KOReader. You need KOReader with its **Reading statistics** plugin turned on (it is on by default). The full guide, with a Windows deploy script, is [docs/install.md](docs/install.md).
+
+Then open **Tools → Reading Wrapped**. To see the full design before you have a year of data, use **Demo mode (sample data)**.
+
+## How it works
+
+```
+statistics.sqlite3 ──SQL aggregation──▶ core/stats ──▶ cached result (JSON)
+ book sidecars (.sdr) ─status─┘              │
+ book files / cover cache ──▶ ui/covers ─────┼──▶ 9 e-ink screens (KOReader widgets)
+                                             └──▶ LAN server ──▶ phone page ──▶ 9 story cards
+```
+
+- **Pure Lua core** (`wrapped/core/`): SQL aggregation, metrics, archetypes, layout math, a MOBI cover reader and the HTTP router. It never touches KOReader, so it runs and is tested with plain `luajit`.
+- **KOReader glue** (`wrapped/ui/`, `wrapped/share/`): the widgets, the cover cache and the network server.
+- **Real covers**: each cover comes from KOReader's cover cache, or is extracted from the book file itself. For MOBI, the plugin parses EXTH metadata, the guide, then the first picture in the text. Grayscale thumbnails go to the e-ink screens; the original color images go to the phone.
+- **Private sharing**: the server answers only on your LAN, only with a random one-time token, serves a fixed list of files, and shuts itself down when you leave the share screen or after 5 idle minutes.
+
+The full design notes, KOReader source references and every decision with its reason are in [docs/how-it-works.md](docs/how-it-works.md).
+
+## Develop
+
+The tests and tools need [LuaJIT](https://luajit.org) (on Windows, inside WSL Ubuntu) and `libsqlite3`.
+
+| Task | Command |
+|---|---|
+| Unit tests | `luajit tests/run.lua` (Windows: `powershell scripts/test.ps1`) |
+| Render the 9 e-ink screens to PNG | `luajit tools/preview.lua <koreader-source> tmp/preview demo` |
+| Build test data for the phone page | `luajit tools/make_json.lua demo` |
+| Serve the phone page locally | `python tools/dev_server.py 8765`, then open http://localhost:8765/ |
+| Sample statistics database | `luajit scripts/make-demo-data.lua` |
+| Deploy to a Kindle (Windows) | `powershell scripts/deploy.ps1 -KindleDrive E:` |
+
+The preview tool needs a checkout of the [KOReader source](https://github.com/koreader/koreader) (tag `v2026.07.2`), since it borrows KOReader's blitbuffer and FreeType bindings.
+
+Your personal reading data stays out of git: `fixtures/private/`, `*.sqlite3`, `*.sdr/` and exports are ignored. Tests and the demo use a synthetic year instead.
+
+## Credits
+
+Made by **[@nadareadss](https://instagram.com/nadareadss)**, GitHub [Noodle-dev08](https://github.com/Noodle-dev08).
+
+- Built on [KOReader](https://github.com/koreader/koreader) and its reading-statistics plugin.
+- Fonts: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License (bundled in `wrapped.koplugin/assets/fonts/`).
+
+License: to be decided before the first release (MIT is proposed).
