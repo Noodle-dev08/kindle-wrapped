@@ -99,8 +99,37 @@ Not yet confirmed: how to read the device's LAN IP address (no helper in `Networ
 | D9 | Top books and top authors only include books with at least 5 minutes of reading in the year (`MIN_BOOK_SECONDS`). The finished-books wall includes every `complete` book, even with 0 minutes. | This keeps wallpapers and glanced-at documents out of the rankings, while still crediting books that were read elsewhere and then marked complete. |
 | D10 | Local tests run in WSL Ubuntu (`luajit` 2.1, `libsqlite3` 3.45) through `scripts/test.ps1`. | Linux is closer to the Kindle, and the SQL runs on real SQLite through a small FFI binding (`tests/helpers/sqlite.lua`), not a mock. |
 
-## 3. Metric definitions
-Filled in during M1 (see PROJECT.md section 6 for the spec).
+## 3. Metric definitions (implemented in M1)
+The pure modules are in `wrapped.koplugin/wrapped/core/`. Each line names its test.
+
+**Data flow:** `db.collect(query, year)` runs 6 SQL queries and returns small tables. `stats.build(raw, {statuses, now, branding})` turns them into the Wrapped result. The `query(sql, ...)` function is injected: lua-ljsqlite3 on the Kindle, an FFI binding in tests.
+
+| Metric | Definition | Where |
+|---|---|---|
+| Year window | `[local midnight Jan 1, local midnight Jan 1 next year)` as unix seconds (`dates.year_bounds`), compared with `start_time` so the index is used | `test_db` "time zone" |
+| Reading time | sum of `page_stat_data.duration` in the window. Approximate because of KOReader's 5..120 s clamp | `test_db`, `test_synthetic` |
+| Pages read | distinct pages from the `page_stat` view (rescaled to the current page count) | `test_db` "rescaled" |
+| Local date / hour | SQLite `date(...)` / `strftime('%H', ...)` with `'localtime'`; a page view counts toward the hour it started in | `test_db` |
+| Day read | a local date with at least 60 s of reading | `test_stats` "read_days" |
+| Longest streak | longest run of consecutive read days inside the year; ties go to the earliest; clipped at Jan 1 and Dec 31 | `test_stats` "streak", "year boundary" |
+| Session | a run of page views of one book where each view starts at most 300 s after the previous one ended (`LAG` + running `SUM` in SQL). Session length = sum of durations | `test_db` "sessions" |
+| Monthly / weekday | sums of daily seconds by month / weekday (1 = Sunday) | `test_stats` |
+| Biggest day, peak hour | maximum; ties go to the earliest | `test_stats` |
+| Top books | in-year time >= 5 min (D9), by time, then title. "Days to finish" = first to last in-year reading date, inclusive | `test_stats` "top_books" |
+| Top authors | split on newline, trim, collapse spaces, merge case-insensitively, prefer the mixed-case spelling. Each co-author gets the book's full time; an author listed twice in one book counts once | `test_stats` "top_authors" |
+| Finished in year | sidecar `status == "complete"` and finish date (D8) in the year. Books read outside KOReader still count | `test_stats` "finished_books" |
+| Heatmap levels | read days split into quartiles of time: levels 1..4, 4 = darkest; days not read = 0 (lightest). This follows the mockup's 5 grays | `test_layout` "heat levels" |
+| Days in window | days so far for the current year, the full year for past years (used by Clockwork) | `test_stats` |
+
+**Archetypes** (`archetype.lua`): the table in PROJECT.md section 7, with all numbers in `archetype.C`. Ties follow `archetype.PRIORITY` (the table order). The runner-up appears only when its strength is strictly above 0.6. Under 5 h or under 10 read days the result is "Just Getting Started". Binge uses the top `ceil(10%)` of read days. Snack is 0 with fewer than 50 sessions. (`test_archetype`: every archetype wins on a crafted input, plus tie-break, runner-up and not-enough-data cases.)
+
+**Layout** (`layout.lua`, device px, `unit` = screen width / 536):
+- The cover wall follows SCREENS.md section 8 exactly, plus a gap of 2 above 200 books. It is tested for N = 1, 2, 7, 11, 24, 25, 60, 61, 100, 150, 200, 201 and 500 at mockup and device scale: every cell inside, no overlaps, 2:3 cells. It reproduces the mockups' 4x3 grid for 11 books and 13x8 for 100.
+- The heatmap grid has 53 columns, or 54 in a leap year that starts on a Saturday (2028). Cell and gap are computed from the width; on the device that gives exactly the mockup's 14 + 3 px.
+
+**Synthetic year** (`synthetic.lua`): 26 public-domain books, deterministic seed, night-heavy hours, seasonal reading rates, a planted Mar 2–24 streak (other runs capped at 20 days), sessions stopped at midnight, one book abandoned, one co-authored. The default seed gives about 174 h, 22 finished books and Night Owl. `luajit scripts/make-demo-data.lua [year]` writes `tmp/demo-statistics.sqlite3` and prints the summary.
+
+**Checked on the owner's real copy** (local only, nothing committed): the pipeline runs on the real schema. The totals match a direct SQL sum, 2 books are found finished (one of them only through its sidecar), and the wallpapers and quickstart guide stay out of the top lists.
 
 ## 4. Known limitations
 - Reading times inherit KOReader's per-page clamp (5 s to 120 s by default), so they are approximate.
