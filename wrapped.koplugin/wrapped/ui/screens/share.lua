@@ -126,7 +126,7 @@ function screen.paint(ctx)
     local title_face = fonts.face("display", 44 * u)
     local title_lh = floor(44 * 1.02 * u)
     local title = ctx.export and "That was your year in books." or "Your Wrapped is ready."
-    local title_lines = draw.wrap(title_face, title, avail, 2)
+    local title_lines = draw.wrap(title_face, title, avail, 2, -floor(0.03 * 44 * u))
     local sub_face = fonts.face("serif", 18 * u)
     local sub_lh = floor(18 * 1.4 * u)
     local sub = ctx.export and "Made on a Kindle with Kindle Wrapped, from KOReader's own reading statistics."

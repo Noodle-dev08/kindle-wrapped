@@ -60,8 +60,9 @@ function draw.baseline(face, top, line_h)
 end
 
 --- Wraps `text` to `max_w` (optionally `max_lines`) and returns the lines.
-function draw.wrap(face, text, max_w, max_lines)
-    return textwrap.wrap(text, max_w, function(s) return draw.width(face, s) end, max_lines)
+--- Word-wraps `text` to `max_w`; pass the same tracking draw.text will use.
+function draw.wrap(face, text, max_w, max_lines, tracking)
+    return textwrap.wrap(text, max_w, function(s) return draw.width(face, s, tracking) end, max_lines)
 end
 
 --- Paints wrapped lines from `top`, each `line_h` tall. align: "left" | "center" | "right"

@@ -39,7 +39,9 @@ function screen.paint(ctx)
     local name_face, name_lines, name_lh, name_track = name_layout(arch.name or "Reader", avail, u)
     local body_face = fonts.face("serif", 19 * u)
     local body_lh = floor(19 * 1.4 * u)
-    local body = draw.wrap(body_face, arch.detail or "", floor(400 * u), 4)
+    -- Keep "10 PM" together on one line (no-break space).
+    local detail = (arch.detail or ""):gsub("(%d) ([AP]M)", "%194p%2")
+    local body = draw.wrap(body_face, detail, floor(400 * u), 4)
     local also_face = fonts.face("serif_italic", 16 * u)
     local also_h = arch.runner_up and floor(16 * 1.4 * u) + floor(6 * u) or 0
     local text_h = lead_h + floor(4 * u) + #name_lines * name_lh + floor(14 * u) + #body * body_lh + also_h
@@ -60,7 +62,7 @@ function screen.paint(ctx)
     draw.paragraph(bb, body_face, body, pad, y, body_lh, draw.gray(0x33))
     y = y + #body * body_lh
     if arch.runner_up then
-        draw.text(bb, also_face, "Also part " .. arch.runner_up .. ".", pad,
+        draw.text(bb, also_face, "Also a bit of a " .. arch.runner_up .. ".", pad,
             draw.baseline(also_face, y + floor(6 * u), floor(16 * 1.4 * u)), draw.gray(0x33))
     end
 

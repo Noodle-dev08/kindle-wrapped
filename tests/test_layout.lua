@@ -49,6 +49,13 @@ return function(t)
         t.eq(layout.cover_wall(0, MOCKUP, 1).cells, {})
     end)
 
+    t.test("cover wall: when the 120 px cap ties, more columns win (3 books = one row)", function()
+        -- c=2: min(223, 293, 120) = 120; c=3: min((456-20)/3 = 145.3, 440*2/3, 120) = 120 -> tie -> 3
+        local w = layout.cover_wall(3, MOCKUP, 1)
+        t.eq({ w.cols, w.rows, w.w }, { 3, 1, 120 })
+        t.eq(w.cells[1].x, 40 + math.floor((456 - (3 * 120 + 2 * 10)) / 2))   -- centered: 40 + 38
+    end)
+
     t.test("cover wall: last row is left-aligned, gaps shrink with N", function()
         local w = layout.cover_wall(11, MOCKUP, 1)
         t.eq(w.cells[9].x, w.cells[1].x)      -- row 3 starts at column 1

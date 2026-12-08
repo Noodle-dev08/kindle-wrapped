@@ -49,7 +49,7 @@ function screen.paint(ctx)
     local text_x = pad + d + floor(20 * u)
     local name_w = W - pad - text_x
     local hero = authors[1]
-    local name_lines = draw.wrap(name_face, hero.name or "", name_w, 2)
+    local name_lines = draw.wrap(name_face, hero.name or "", name_w, 2, -floor(0.02 * 40 * u))
     local sub_face = fonts.face("serif", 18 * u)
     local sub_h = floor(18 * 1.4 * u)
     local hero_text_h = #name_lines * name_lh + floor(6 * u) + sub_h

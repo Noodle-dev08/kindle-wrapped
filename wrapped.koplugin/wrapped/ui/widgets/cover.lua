@@ -9,6 +9,8 @@ Fallbacks, by size:
          same book always gets the same tile
 --]]
 
+local bit = require("bit")
+
 local draw = require("wrapped/ui/draw")
 local fonts = require("wrapped/ui/fonts")
 
@@ -18,11 +20,15 @@ local cover = {}
 
 local PAPER, INK = draw.PAPER, draw.INK
 
---- Stable small hash of a string (for picking a pattern).
+--- Stable hash of a string (FNV-1a, 32 bit) for picking a pattern: well mixed,
+--- so titles ending in the same letter don't all get the same tile.
 local function hash(s)
-    local h = 0
-    for i = 1, #(s or "") do h = (h * 31 + s:byte(i)) % 2147483647 end
-    return h
+    local h = 2166136261
+    for i = 1, #(s or "") do
+        h = bit.bxor(h, s:byte(i))
+        h = bit.tobit(bit.lshift(h, 24) + h * 403)   -- h * 16777619 mod 2^32, exactly
+    end
+    return bit.band(bit.rshift(h, 3), 0xFFFF)
 end
 
 --- Dithered disc: the dither tile clipped to a circle, row by row.

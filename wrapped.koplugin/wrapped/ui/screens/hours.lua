@@ -13,7 +13,9 @@ local floor = math.floor
 
 local hours = { hint = "Tap to continue →" }
 
-local function sentence(total_hours)
+local function sentence(total_hours, seconds)
+    if seconds <= 0 then return "Open a book and this number starts counting." end
+    if total_hours == 0 then return "A first taste. Every reading year starts with a few pages." end
     local d, h = format.days_hours(total_hours)
     if d == 0 then
         return "That is " .. format.plural(h, "hour") .. " of reading without sleeping."
@@ -36,14 +38,21 @@ function hours.paint(ctx)
     local data = ctx.data
     chrome.header(ctx, "01 · Time", ctx.index .. " / " .. ctx.total)
 
-    local total = format.whole_hours(data.totals.seconds)
+    local seconds = data.totals.seconds or 0
+    local total = format.whole_hours(seconds)
+    -- Under an hour, the big number counts minutes instead of showing "0 hours".
+    local big, unit = total, total == 1 and "hour" or "hours"
+    if seconds > 0 and total == 0 then
+        big = math.floor(seconds / 60)
+        unit = big == 1 and "minute" or "minutes"
+    end
     local lead_face = fonts.face("serif", 26 * u)
     local num_face = fonts.face("display", 186 * u)
     local unit_face = fonts.face("display_italic", 54 * u)
     local body_face = fonts.face("serif", 19 * u)
     local lead_h, num_h = floor(26 * 1.3 * u), floor(186 * 0.95 * u)
     local body_lh = floor(19 * 1.4 * u)
-    local body_lines = draw.wrap(body_face, sentence(total), floor(380 * u))
+    local body_lines = draw.wrap(body_face, sentence(total, seconds), floor(380 * u))
     local text_h = lead_h + floor(2 * u) + num_h + floor(2 * u) + #body_lines * body_lh
 
     local bars_h, letters_h = floor(150 * u), floor(15 * u)
@@ -58,8 +67,8 @@ function hours.paint(ctx)
     draw.text(bb, lead_face, "This year you read for", pad, draw.baseline(lead_face, y, lead_h))
     y = y + lead_h + floor(2 * u)
     local base = draw.baseline(num_face, y, num_h)
-    local nw = draw.text(bb, num_face, tostring(total), pad, base, draw.INK, -floor(0.05 * 186 * u))
-    draw.text(bb, unit_face, total == 1 and "hour" or "hours", pad + nw + floor(14 * u), base)
+    local nw = draw.text(bb, num_face, tostring(big), pad, base, draw.INK, -floor(0.05 * 186 * u))
+    draw.text(bb, unit_face, unit, pad + nw + floor(14 * u), base)
     y = y + num_h + floor(2 * u)
     draw.paragraph(bb, body_face, body_lines, pad, y, body_lh, draw.gray(0x33))
 

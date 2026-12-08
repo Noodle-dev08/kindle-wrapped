@@ -37,7 +37,8 @@ function layout.cover_wall(n, area, unit)
     for c = 1, n do
         local r = ceil(n / c)
         local w = min((area.w - (c - 1) * g) / c, ((area.h - (r - 1) * g) / r) * 2 / 3, max_w)
-        if w > best_w then best_c, best_w = c, w end
+        -- Ties happen when the 120 px cap binds: then prefer more columns (fewer rows).
+        if w > best_w + 1e-9 or (math.abs(w - best_w) <= 1e-9 and c > best_c) then best_c, best_w = c, w end
     end
     local c, r = best_c, ceil(n / best_c)
     local w = max(1, floor(best_w))
