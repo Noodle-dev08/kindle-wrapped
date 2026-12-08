@@ -13,7 +13,7 @@ use as `cover_key`), not by its path, and books get moved between folders. So:
                 document engines (CRE for EPUB/FB2..., MuPDF for PDF/CBZ, DjVu)
        koreader KOReader's cover-browser cache (a 78x117 thumbnail; still the real cover)
      A book with none of these gets the typographic fallback, and is counted.
-  3. Cache under <koreader>/wrapped/covers/:
+  3. Cache under <koreader>/wrapped/cache/:
        <md5>.jpg|png|gif     the original image, in color, for the phone page
        <md5>.thumb.png       an 8-bit grayscale thumbnail sized for the largest
                              e-ink use (the top-book cover), so screens never
@@ -74,11 +74,13 @@ local function write_file(path, bytes)
     return os.rename(tmp, path)
 end
 
+function Covers.default_dir() return DataStorage:getDataDir() .. "/wrapped/cache" end
+
 --- o: { demo = bool, dir = optional cache folder }
 function Covers:new(o)
     o = o or {}
     setmetatable(o, self)
-    o.dir = o.dir or (DataStorage:getDataDir() .. "/wrapped/covers")
+    o.dir = o.dir or Covers.default_dir()
     o.mem = {}            -- "md5 WxH" -> Blitbuffer, freed in :free()
     o.report = { real = 0, fallback = 0, sources = {}, missing = {} }
     return o
@@ -114,7 +116,7 @@ end
 
 --- Forgets which covers were found (menu: "Recompute"). Image files are overwritten on the next run.
 function Covers.clear(dir)
-    os.remove((dir or (DataStorage:getDataDir() .. "/wrapped/covers")) .. "/index.json")
+    os.remove((dir or Covers.default_dir()) .. "/index.json")
 end
 
 -- Finding the book files ----------------------------------------------------
@@ -353,25 +355,66 @@ local function wanted_books(result)
     return books
 end
 
---- Finds, extracts and caches covers for `result`. Never raises.
---- Returns the report: { real, fallback, sources = {src -> n}, missing = {titles} }.
-function Covers:prepare(result)
+--- Finds, extracts and caches covers for `result`, a few books per UI tick so the
+--- screens stay responsive ("never block the UI on cover extraction"). Screens draw the
+--- typographic fallback until a cover is ready; done(report) runs at the end.
+--- Never raises. report = { real, fallback, sources = {src -> n}, missing = {titles} }.
+function Covers:prepare_async(result, done)
+    local UIManager = require("ui/uimanager")
+    local books = wanted_books(result)
     if self.demo then
         -- Demo books are synthetic: they have no files, so every cover is the typographic one.
-        local n = #wanted_books(result)
-        self.report = { real = 0, fallback = n, sources = {}, missing = {}, demo = true }
+        self.report = { real = 0, fallback = #books, sources = {}, missing = {}, demo = true }
+        if done then done(self.report) end
+        return
+    end
+    local ok, queue = pcall(self.plan, self, books)
+    if not ok then
+        logger.warn("Wrapped: cover planning failed:", queue)
+        queue = {}
+    end
+    local i = 0
+    local function step()
+        if self.cancelled then return end
+        i = i + 1
+        local job = queue[i]
+        if job then
+            local ok2, entry = pcall(self.resolve, self, job.md5, job.book, job.path)
+            self:load_index().books[job.md5] = ok2 and entry or { none = true, at = os.time() }
+            if not ok2 then logger.warn("Wrapped: cover failed for", job.book.title, entry) end
+            UIManager:scheduleIn(0.05, step)
+            return
+        end
+        if #queue > 0 then pcall(self.save_index, self) end
+        self:summarize(books)
+        if done then pcall(done, self.report) end
+    end
+    UIManager:nextTick(step)
+end
+
+--- Synchronous version (dev tools, tests): same result, blocks until done.
+function Covers:prepare(result)
+    local books = wanted_books(result)
+    if self.demo then
+        self.report = { real = 0, fallback = #books, sources = {}, missing = {}, demo = true }
         return self.report
     end
-    local ok, err = pcall(self._prepare, self, result)
+    local ok, err = pcall(function()
+        for _, job in ipairs(self:plan(books)) do
+            self:load_index().books[job.md5] = self:resolve(job.md5, job.book, job.path)
+        end
+        self:save_index()
+    end)
     if not ok then logger.warn("Wrapped: cover preparation failed:", err) end
+    self:summarize(books)
     return self.report
 end
 
-function Covers:_prepare(result)
-    local books = wanted_books(result)
+--- The books whose cover still has to be found, with their file paths (if found).
+function Covers:plan(books)
     local index = self:load_index()
     local now = os.time()
-    local pending = {}
+    local pending, queue = {}, {}
     for _, b in ipairs(books) do
         local e = index.books[b.cover_key]
         local thumb_ok = e and e.thumb and exists(self.dir .. "/" .. e.thumb)
@@ -379,19 +422,15 @@ function Covers:_prepare(result)
             pending[b.cover_key] = b
         end
     end
+    if not next(pending) then return queue end
+    self:ensure_dir()
+    local paths = self:find_files(pending)
+    for md5, book in pairs(pending) do queue[#queue + 1] = { md5 = md5, book = book, path = paths[md5] } end
+    return queue
+end
 
-    if next(pending) then
-        self:ensure_dir()
-        local t0 = os.time()
-        local paths = self:find_files(pending)
-        for md5, book in pairs(pending) do
-            local entry = self:resolve(md5, book, paths[md5])
-            index.books[md5] = entry
-        end
-        self:save_index()
-        logger.info("Wrapped: covers resolved in", os.time() - t0, "s")
-    end
-
+function Covers:summarize(books)
+    local index = self:load_index()
     local report = { real = 0, fallback = 0, sources = {}, missing = {} }
     for _, b in ipairs(books) do
         local e = index.books[b.cover_key]
@@ -404,7 +443,9 @@ function Covers:_prepare(result)
         end
     end
     self.report = report
+    self.ready = true
     logger.info("Wrapped: covers", report.real, "real,", report.fallback, "typographic fallback")
+    return report
 end
 
 --- One book: returns its index entry.
@@ -458,7 +499,8 @@ function Covers:get(md5, w, h)
             thumb:free()
         end
     end
-    self.mem[key] = bb or false
+    -- Remember a miss only once preparation is over: until then the cover may still arrive.
+    if bb then self.mem[key] = bb elseif self.ready then self.mem[key] = false end
     return bb
 end
 
@@ -474,6 +516,7 @@ function Covers:original(md5)
 end
 
 function Covers:free()
+    self.cancelled = true
     for _, bb in pairs(self.mem) do if bb then bb:free() end end
     self.mem = {}
 end

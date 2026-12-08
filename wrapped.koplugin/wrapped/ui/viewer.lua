@@ -111,6 +111,13 @@ function Viewer:refresh(mode)
     UIManager:setDirty(self, mode or "ui")
 end
 
+--- Called when background cover extraction finishes: redraw if this screen shows covers.
+function Viewer:onCoversReady()
+    if self.closed then return end
+    local screen = self.screens[self.index]
+    if screen and screen.uses_covers then self:refresh("full") end
+end
+
 function Viewer:onTap(_, ges)
     local x, y = ges.pos.x, ges.pos.y
     local W, H = self.dimen.w, self.dimen.h
@@ -145,6 +152,7 @@ function Viewer:onClose()
 end
 
 function Viewer:onCloseWidget()
+    self.closed = true
     for _, screen in ipairs(self.screens) do
         if screen.leave then pcall(screen.leave, self:context(nil)) end
     end

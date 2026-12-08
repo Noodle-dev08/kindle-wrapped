@@ -17,6 +17,8 @@ local FILES = {
     "test_render_core",
     "test_mobi",
     "test_cover_cache",
+    "test_router",
+    "test_syntax",
 }
 
 package.path = table.concat({

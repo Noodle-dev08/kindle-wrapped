@@ -128,14 +128,19 @@ function Wrapped:open(year, demo)
             local Covers = require("wrapped/ui/covers")
             local Viewer = require("wrapped/ui/viewer")
             local covers = Covers:new{ demo = demo }
-            self.last_cover_report = covers:prepare(result)  -- never raises; slow only the first time
             UIManager:close(msg)
-            UIManager:show(Viewer:new{
+            local viewer = Viewer:new{
                 data = result,
                 branding = self.branding,
                 covers = covers,
                 plugin_path = self.path,
-            }, "full")
+            }
+            UIManager:show(viewer, "full")
+            -- Covers are found in the background; screens draw placeholders until then.
+            covers:prepare_async(result, function(report)
+                self.last_cover_report = report
+                viewer:onCoversReady()
+            end)
         end)
         if not ok then
             UIManager:close(msg)
