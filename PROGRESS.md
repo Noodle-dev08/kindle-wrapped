@@ -25,7 +25,8 @@ Resumable checklist. Update after every step. Everything on-device is **untested
 - Docs: README (portfolio), docs/install.md, docs/how-it-works.md (covers, share, tools, D11-D18).
 
 ## Next (in order)
-1. MORNING.md, then stop. Everything else needs the Kindle.
+1. Overnight scope complete; MORNING.md written (uncommitted: it names the owner's books).
+2. Waiting for the owner: deploy + on-device checklist, then the answers to the questions in MORNING.md.
 
 ## Findings / decisions (details in docs/how-it-works.md)
 - Cover cache (bookinfo_cache.sqlite3): only 2 of the owner's books have a cached cover, 78x117 px. Most .mobi rows have cover_fetched=Y but no cover. So extracting from the book file is the main path.
