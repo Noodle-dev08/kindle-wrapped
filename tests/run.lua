@@ -8,6 +8,8 @@ local root = (arg and arg[0] or ""):match("^(.*)[/\\]tests[/\\]run%.lua$") or ".
 -- Test files, in run order. Listed explicitly so we need no filesystem library.
 local FILES = {
     "test_branding",
+    "test_dates",
+    "test_db",
 }
 
 package.path = table.concat({
