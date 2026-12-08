@@ -91,7 +91,10 @@ function Wrapped:menuItems()
     items[#items + 1] = {
         text = _("Recompute (clear cache)"),
         callback = function()
-            local ok, err = pcall(data.clear_cache)
+            local ok, err = pcall(function()
+                data.clear_cache()
+                require("wrapped/ui/covers").clear()
+            end)
             UIManager:show(InfoMessage:new{
                 text = ok and _("Cache cleared. Your Wrapped will be recounted next time.") or tostring(err),
                 timeout = 3,
@@ -124,11 +127,13 @@ function Wrapped:open(year, demo)
             local result = demo and data.demo(year, self.branding) or data.get(year, self.branding)
             local Covers = require("wrapped/ui/covers")
             local Viewer = require("wrapped/ui/viewer")
+            local covers = Covers:new{ demo = demo }
+            self.last_cover_report = covers:prepare(result)  -- never raises; slow only the first time
             UIManager:close(msg)
             UIManager:show(Viewer:new{
                 data = result,
                 branding = self.branding,
-                covers = Covers:new{ demo = demo },
+                covers = covers,
                 plugin_path = self.path,
             }, "full")
         end)

@@ -103,4 +103,15 @@ return function(t)
         local same = layout.heat_levels({ { date = "a", seconds = 5 }, { date = "b", seconds = 5 } })
         t.eq({ same.a, same.b }, { 4, 4 })
     end)
+
+    t.test("cover fit: crop-to-fill and contain", function()
+        -- 1466x2200 into 420x600: scale = max(420/1466, 600/2200) = 0.28649 -> 420 x 630.3
+        t.eq(layout.cover_fit(1466, 2200, 420, 600), { w = 420, h = 630, x = 0, y = 15 })
+        -- a landscape image in a 2:3 cell: scale = 150/481 -> 303.4 x 150, centered horizontally
+        t.eq(layout.cover_fit(973, 481, 100, 150), { w = 303, h = 150, x = 101, y = 0 })
+        t.eq(layout.cover_fit(200, 300, 200, 300), { w = 200, h = 300, x = 0, y = 0 })
+        -- contain: scale = min(420/1466, 600/2200) = 0.27273 -> 399.8 x 600
+        t.eq({ layout.contain(1466, 2200, 420, 600) }, { 400, 600 })
+        t.eq({ layout.contain(78, 117, 420, 600) }, { 400, 600 })
+    end)
 end

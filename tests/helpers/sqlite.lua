@@ -23,6 +23,8 @@ int sqlite3_column_type(sqlite3_stmt *stmt, int i);
 int64_t sqlite3_column_int64(sqlite3_stmt *stmt, int i);
 double sqlite3_column_double(sqlite3_stmt *stmt, int i);
 const unsigned char *sqlite3_column_text(sqlite3_stmt *stmt, int i);
+const void *sqlite3_column_blob(sqlite3_stmt *stmt, int i);
+int sqlite3_column_bytes(sqlite3_stmt *stmt, int i);
 ]])
 
 local lib = ffi.load("libsqlite3.so.0")
@@ -93,6 +95,8 @@ function Conn:query(sql, ...)
                 row[c + 1] = tonumber(lib.sqlite3_column_int64(stmt, c))
             elseif ty == FLOAT then
                 row[c + 1] = lib.sqlite3_column_double(stmt, c)
+            elseif ty == 4 then  -- SQLITE_BLOB: keep embedded zero bytes
+                row[c + 1] = ffi.string(lib.sqlite3_column_blob(stmt, c), lib.sqlite3_column_bytes(stmt, c))
             elseif ty ~= NULL then
                 row[c + 1] = ffi.string(lib.sqlite3_column_text(stmt, c))
             end

@@ -123,4 +123,20 @@ function layout.heat_levels(read_days)
     return levels
 end
 
+--- Crop-to-fill: scale an iw x ih image so it covers a cw x ch cell, centered.
+--- Returns {w, h} = scaled image size and {x, y} = where the cell starts inside it.
+--- Real covers are close to 2:3, so the crop only trims a sliver; odd shapes stay readable.
+function layout.cover_fit(iw, ih, cw, ch)
+    local s = math.max(cw / iw, ch / ih)
+    local w = math.max(cw, math.floor(iw * s + 0.5))
+    local h = math.max(ch, math.floor(ih * s + 0.5))
+    return { w = w, h = h, x = math.floor((w - cw) / 2), y = math.floor((h - ch) / 2) }
+end
+
+--- Largest size with the image's aspect ratio that fits inside bw x bh: w, h.
+function layout.contain(iw, ih, bw, bh)
+    local s = math.min(bw / iw, bh / ih)
+    return math.max(1, math.floor(iw * s + 0.5)), math.max(1, math.floor(ih * s + 0.5))
+end
+
 return layout
