@@ -157,6 +157,6 @@ Nothing in the KOReader UI can run on a PC without a KOReader build, so three sm
 - "Finished in a year" depends on the book being marked complete in KOReader, and on its file still being in history (section 1.3).
 - PDF/DjVu covers are grayscale on the phone and story cards (they are rendered pages on a grayscale device). EPUB-family covers are in full color.
 - Some books have no real cover image at all (one of the owner's 8 MOBIs). They get the typographic cover, and **About** reports how many.
-- A MOBI whose first in-text image is a title page, not a cover (the owner's Barnes & Noble *Pride and Prejudice*), shows that title page. It is the book's own picture, so it is kept.
+- A MOBI whose first in-text image is a title page, not a cover (one of the owner's books), shows that title page. It is the book's own picture, so it is kept.
 - The phone page is plain HTTP on the LAN, which is not a "secure context", so the Web Share API with files is often unavailable. The share button only appears when `navigator.canShare({files})` says yes; press-and-hold and download always work.
 - Guest Wi-Fi networks that isolate devices block the phone from reaching the Kindle.

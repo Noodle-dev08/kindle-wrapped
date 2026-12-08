@@ -14,7 +14,7 @@ Resumable checklist. Update after every step. Everything on-device is **untested
 - Fonts (Literata 3.103, Inter 4.1), 8 TTFs + OFL in `wrapped.koplugin/assets/fonts/`.
 - M2 (commit 5b76e5f): ui/fonts, ui/draw, ui/data, chrome (header/footer), intro + hours screens, viewer (tap/swipe/keys), main.lua menu (year picker, other years, demo, recompute, about).
 - Covers:
-  - core/mobi.lua: EXTH 201/202 → guide cover → first image in the text (PalmDOC-decompressed), accepted only if cover-shaped. Tested with synthetic MOBIs + private books (7 of 8 have a cover; one has none).
+  - core/mobi.lua: EXTH 201/202 → guide cover → first image in the text (PalmDOC-decompressed), accepted only if cover-shaped. Tested with synthetic MOBIs + the owner's private books (7 of 8 have a cover; 1 has none).
   - ui/covers.lua: md5 → file lookup (history sidecars, cover-browser paths, library scan, util.partialMD5), custom cover → file → KOReader cache → fallback; caches originals (color) + gray thumbs; get(md5, w, h) crop-to-fill; original() for the phone.
   - core/layout.lua: cover_fit, contain (tested).
   - test_cover_cache.lua: zstd blob = stride*h 8-bit pixels (private, 6 covers).
@@ -29,13 +29,13 @@ Resumable checklist. Update after every step. Everything on-device is **untested
 
 ## Findings / decisions (details in docs/how-it-works.md)
 - Cover cache (bookinfo_cache.sqlite3): only 2 of the owner's books have a cached cover, 78x117 px. Most .mobi rows have cover_fetched=Y but no cover. So extracting from the book file is the main path.
-- Calibre MOBIs without cover metadata: the first image *record* is often a logo, map or blank; the first image *shown in the text* is the cover (verified by eye on several private books).
-- Pride and Prejudice (B&N edition) has no cover image, only a title-page image, which we use (it passes the cover-shape test). Question for owner in MORNING.md.
+- Calibre MOBIs without cover metadata: the first image *record* is often a logo, map or blank; the first image *shown in the text* is the cover (verified by eye on 4 of the owner's books).
+- One of the owner's books has no cover image, only a title-page image, which we use (it passes the cover-shape test). Question for owner in MORNING.md.
 - The owner's 2026 Wrapped needs 3 covers: predicted 3 real, 0 fallback.
 - util.partialMD5 on the files matches statistics.sqlite3 book.md5 (checked for 4 books).
 - Demo mode: synthetic books have no files, so their covers are the typographic design (documented).
 
 ## Blockers / needs the owner
 - On-device testing (deploy + PROJECT.md section 11 checklist).
-- Pride and Prejudice: keep the title-page image as its cover, or use the typographic cover?
+- The book whose only picture is a title page: keep that image as its cover, or use the typographic cover? (title in MORNING.md, which is not committed)
 - display_name for the footer (still empty).
