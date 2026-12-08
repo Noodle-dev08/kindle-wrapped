@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped reading rhythm screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,800;7..72,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:536px;height:724px;box-sizing:border-box;padding:40px;background:#EFEDE6;color:#111;display:flex;flex-direction:column;justify-content:space-between;gap:20px;font-family:'Literata',Georgia,serif">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.22em;text-transform:uppercase">
+    <span>04 · Rhythm</span>
+    <span style="color:#555">5 / 9</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-size:24px;font-weight:400">That makes you a</div>
+    <div style="font-size:92px;font-weight:900;font-style:italic;line-height:1;letter-spacing:-0.03em">Night Owl</div>
+    <div style="font-size:19px;line-height:1.4;color:#333;margin-top:10px;max-width:400px">{{pct}}% of your reading happened between 10 PM and 2 AM. Your peak hour was 11 PM.</div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;height:140px;border-bottom:3px solid #111">
+      <sc-for list="{{bars}}" as="b" hint-placeholder-count="24">
+        <div style="{{b.style}}"></div>
+      </sc-for>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-family:'Inter',sans-serif;font-weight:700;font-size:12px;color:#333">
+      <span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:15px">
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="9">
+        <div style="{{d.style}}"></div>
+      </sc-for>
+    </div>
+    <span style="font-weight:500;font-size:11px;letter-spacing:0.06em;color:#555">@nadareadss</span>
+    <span>Tap to continue →</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":536,"height":724}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+      style: i === 4
+        ? 'width:11px;height:11px;border-radius:50%;background:#111'
+        : 'width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:2px solid #111'
+    }));
+    const v = [14, 8, 3, 1, 0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 5, 6, 7, 8, 10, 14, 22, 34, 44, 38];
+    const total = v.reduce((a, b) => a + b, 0);
+    const late = v[22] + v[23] + v[0] + v[1];
+    const pct = Math.round((late / total) * 100);
+    const max = Math.max(...v);
+    const bars = v.map((n, h) => ({
+      style: `width:15px;height:${Math.max(2, Math.round((n / max) * 136))}px;` + (n === max
+        ? 'background:#111'
+        : 'background-image:radial-gradient(#111 1.3px,transparent 1.75px);background-size:4px 4px;border-top:2px solid #111;box-sizing:border-box')
+    }));
+    return { dots, bars, pct };
+  }
+}
+</script>
+</body>
+</html>

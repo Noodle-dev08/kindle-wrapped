@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped top book screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,800;7..72,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:536px;height:724px;box-sizing:border-box;padding:40px;background:#EFEDE6;color:#111;display:flex;flex-direction:column;justify-content:space-between;gap:20px;font-family:'Literata',Georgia,serif">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.22em;text-transform:uppercase">
+    <span>02 · Top book</span>
+    <span style="color:#555">3 / 9</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px">
+    <div style="font-size:24px;font-weight:400;text-align:center">Your most-read book</div>
+    <div style="width:210px;height:300px;background:#111;color:#EFEDE6;box-sizing:border-box;padding:12px;box-shadow:8px 8px 0 #888">
+      <div style="height:100%;box-sizing:border-box;border:2px solid #EFEDE6;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 10px;text-align:center">
+        <div style="font-size:25px;font-weight:800;letter-spacing:0.06em">FRANKEN&shy;STEIN</div>
+        <div style="width:84px;height:84px;border-radius:50%;background-image:radial-gradient(#EFEDE6 1.3px,transparent 1.75px);background-size:5px 5px;border:2px solid #EFEDE6;box-sizing:border-box"></div>
+        <div style="font-family:'Inter',sans-serif;font-weight:700;font-size:11px;letter-spacing:0.2em">MARY SHELLEY</div>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:42px;font-weight:900;letter-spacing:-0.02em;line-height:1.05">Frankenstein</div>
+      <div style="font-size:19px;color:#333;font-style:italic;margin-top:4px">Mary Shelley</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px solid #111;padding-top:14px;text-align:center">
+    <div><div style="font-size:30px;font-weight:900">18h 24m</div><div style="font-family:'Inter',sans-serif;font-weight:500;font-size:13px;color:#333">time spent</div></div>
+    <div style="border-left:2px solid #111;border-right:2px solid #111"><div style="font-size:30px;font-weight:900">412</div><div style="font-family:'Inter',sans-serif;font-weight:500;font-size:13px;color:#333">pages</div></div>
+    <div><div style="font-size:30px;font-weight:900">11</div><div style="font-family:'Inter',sans-serif;font-weight:500;font-size:13px;color:#333">days to finish</div></div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:15px">
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="9">
+        <div style="{{d.style}}"></div>
+      </sc-for>
+    </div>
+    <span style="font-weight:500;font-size:11px;letter-spacing:0.06em;color:#555">@nadareadss</span>
+    <span>Tap to continue →</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":536,"height":724}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+      style: i === 2
+        ? 'width:11px;height:11px;border-radius:50%;background:#111'
+        : 'width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:2px solid #111'
+    }));
+
+    return { dots };
+  }
+}
+</script>
+</body>
+</html>

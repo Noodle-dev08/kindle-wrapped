@@ -1,0 +1,7 @@
+# Files run on a Linux device (the Kindle) and in browsers: keep LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.woff2 binary

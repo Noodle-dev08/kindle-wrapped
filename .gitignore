@@ -1,0 +1,25 @@
+# private data: never commit
+fixtures/private/
+backups/
+*.sqlite3
+*.sdr/
+My Clippings.txt
+*.core
+*.tgz
+exports/
+.env
+*.log
+# local tooling
+_refs/
+.DS_Store
+Thumbs.db
+# SQLite side files and any other database copies
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*.sqlite
+*.db
+# generated wrapped results can contain real reading data
+wrapped-*.json
+# scratch output from tests / scripts
+tmp/

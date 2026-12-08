@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped intro screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,800;7..72,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:536px;height:724px;box-sizing:border-box;padding:40px;background:#EFEDE6;color:#111;display:flex;flex-direction:column;justify-content:space-between;font-family:'Literata',Georgia,serif">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.22em;text-transform:uppercase">
+    <span>Your year in books</span>
+    <span style="color:#555">Paperwhite</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div style="font-size:168px;font-weight:900;line-height:0.9;letter-spacing:-0.04em">2026</div>
+    <div style="font-size:84px;font-weight:800;font-style:italic;line-height:1;letter-spacing:-0.02em">Wrapped</div>
+    <div style="margin-top:18px;font-size:19px;line-height:1.4;color:#333;max-width:360px">Every page you turned this year, counted on the device you read it on.</div>
+  </div>
+
+  <div style="display:flex;align-items:flex-end;gap:6px;border-bottom:3px solid #111">
+    <sc-for list="{{spines}}" as="s" hint-placeholder-count="12">
+      <div style="{{s.style}}"></div>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:15px">
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="9">
+        <div style="{{d.style}}"></div>
+      </sc-for>
+    </div>
+    <span style="font-weight:500;font-size:11px;letter-spacing:0.06em;color:#555">@nadareadss</span>
+    <span>Tap to begin →</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":536,"height":724}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dither = (r, s) => `background-image:radial-gradient(#111 ${r}px,transparent ${r + 0.45}px);background-size:${s}px ${s}px`;
+    const defs = [
+      [30, 96, 'background:#111'],
+      [24, 70, dither(1.4, 4)],
+      [34, 118, 'background:#111'],
+      [26, 84, 'background:transparent;border:2px solid #111;box-sizing:border-box'],
+      [22, 104, dither(1.0, 4)],
+      [32, 76, 'background:#111'],
+      [28, 112, dither(1.4, 4)],
+      [24, 90, 'background:#111'],
+      [34, 66, 'background:transparent;border:2px solid #111;box-sizing:border-box'],
+      [26, 120, dither(0.9, 5)],
+      [30, 82, 'background:#111'],
+      [22, 100, dither(1.4, 4)],
+      [28, 72, 'background:#111']
+    ];
+    const spines = defs.map(([w, h, f]) => ({ style: `width:${w}px;height:${h}px;${f}` }));
+    const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+      style: i === 0
+        ? 'width:11px;height:11px;border-radius:50%;background:#111'
+        : 'width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:2px solid #111'
+    }));
+    return { spines, dots };
+  }
+}
+</script>
+</body>
+</html>

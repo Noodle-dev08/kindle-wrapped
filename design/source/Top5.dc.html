@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped top five books screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,800;7..72,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:536px;height:724px;box-sizing:border-box;padding:40px;background:#EFEDE6;color:#111;display:flex;flex-direction:column;justify-content:space-between;gap:20px;font-family:'Literata',Georgia,serif">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.22em;text-transform:uppercase">
+    <span>05 · Top 5</span>
+    <span style="color:#555">6 / 9</span>
+  </div>
+
+  <div style="font-size:40px;font-weight:900;letter-spacing:-0.02em">Your top 5</div>
+
+  <div style="display:flex;flex-direction:column">
+    <sc-for list="{{books}}" as="b" hint-placeholder-count="5">
+      <div style="{{b.rowStyle}}">
+        <div style="font-size:40px;font-weight:900;width:34px">{{b.rank}}</div>
+        <div style="{{b.coverStyle}}"></div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <div style="font-size:20px;font-weight:800;line-height:1.15">{{b.title}}</div>
+          <div style="font-size:14px;color:#333;font-style:italic">{{b.author}}</div>
+          <div style="{{b.barStyle}}"></div>
+        </div>
+        <div style="font-family:'Inter',sans-serif;font-weight:700;font-size:15px;width:58px;text-align:right">{{b.time}}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Inter',sans-serif;font-weight:700;font-size:15px">
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="9">
+        <div style="{{d.style}}"></div>
+      </sc-for>
+    </div>
+    <span style="font-weight:500;font-size:11px;letter-spacing:0.06em;color:#555">@nadareadss</span>
+    <span>Tap to continue →</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":536,"height":724}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+      style: i === 5
+        ? 'width:11px;height:11px;border-radius:50%;background:#111'
+        : 'width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:2px solid #111'
+    }));
+    const raw = [
+      ['Frankenstein', 'Mary Shelley', '18h 24m', 18.4],
+      ['Meditations', 'Marcus Aurelius', '15h 40m', 15.7],
+      ['Dracula', 'Bram Stoker', '14h 05m', 14.1],
+      ['Crime and Punishment', 'Fyodor Dostoevsky', '12h 52m', 12.9],
+      ['Pride and Prejudice', 'Jane Austen', '11h 18m', 11.3]
+    ];
+    const covers = [
+      'background:#111',
+      'background-image:radial-gradient(#111 1.3px,transparent 1.75px);background-size:4px 4px;border:2px solid #111;box-sizing:border-box',
+      'background:#111',
+      'background:transparent;border:2px solid #111;box-sizing:border-box',
+      'background-image:radial-gradient(#111 1px,transparent 1.45px);background-size:4px 4px;border:2px solid #111;box-sizing:border-box'
+    ];
+    const books = raw.map((r, i) => ({
+      rank: i + 1, title: r[0], author: r[1], time: r[2],
+      rowStyle: 'display:flex;align-items:center;gap:12px;padding:10px 0;' + (i < 4 ? 'border-bottom:2px solid #111' : ''),
+      coverStyle: 'width:42px;height:60px;flex:none;' + covers[i],
+      barStyle: `height:7px;width:${Math.round((r[3] / 18.4) * 190)}px;background:#111`
+    }));
+    return { dots, books };
+  }
+}
+</script>
+</body>
+</html>
