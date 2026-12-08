@@ -12,6 +12,7 @@ local FILES = {
     "test_db",
     "test_stats",
     "test_archetype",
+    "test_layout",
 }
 
 package.path = table.concat({
