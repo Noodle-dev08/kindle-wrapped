@@ -72,6 +72,18 @@ Cover plan (built in M3/M4):
 
 Not yet confirmed: how to read the device's LAN IP address (no helper in `NetworkMgr` turned up yet; to be investigated in M4).
 
+### 1.6 Checked against the owner's real files (2026-12-09)
+`pull-stats.ps1` output, inspected read-only with Python's `sqlite3` module. No personal values are recorded here.
+- Device KOReader is `v2026.07.2`, the same as the reference clone. `PRAGMA user_version = 20221111` and `journal_mode = wal`. The tables, index and view match section 1.1 exactly.
+- Every `duration` falls in 5..120 s, which confirms the per-page clamp.
+- `document_metadata_folder = "doc"`, so sidecars sit next to the books.
+- The sidecar layout matches section 1.2: `summary.status`, `summary.modified` (`YYYY-MM-DD`), `partial_md5_checksum`, `percent_finished`, `doc_path`, `doc_props.title/authors`. Each sampled sidecar's `partial_md5_checksum` equals the stats `book.md5`, so the join in 1.3 works.
+- Things the real data showed that the spec did not anticipate:
+  - **`summary.modified` is when the status was last changed, which is not always when the book was finished.** Two books were marked complete on the same day, and one of them has almost no reading in the stats (it was probably read outside KOReader). See D8.
+  - **Images and documents also get `book` rows.** Wallpapers (1 page, 0 page views) and the KOReader quickstart HTML appear both in `book` and in `history.lua`. See D9.
+  - Books can have `book` rows but no `page_stat_data` rows.
+- SQLite versions: the device ships 3.53 (`base/thirdparty/sqlite/CMakeLists.txt`) and the tests use 3.45 (WSL Ubuntu). Both support window functions (3.25+). `ljsqlite3` returns integer columns as `int64_t` cdata (`init.lua:148,205`), so the on-device query adapter converts them with `tonumber`.
+
 ## 2. Decisions
 
 | # | Decision | Why |
@@ -83,6 +95,9 @@ Not yet confirmed: how to read the device's LAN IP address (no helper in `Networ
 | D5 | The Kindle scripts copy with `robocopy /E` and never use `/PURGE` or `/MIR`. | Never delete anything on the Kindle. A file removed from the repo has to be removed from the device by hand. |
 | D6 | `pull-stats.ps1` prints the relevant lines of `settings.reader.lua` but does not copy the file. | That file can contain sync credentials (kosync user key), which we do not need. |
 | D7 | Pages read = distinct rescaled pages from the `page_stat` view. Reading time = sum of `page_stat_data.duration`. | This matches KOReader's own numbers (owner checklist item 2 compares against them). |
+| D8 | Finish date of a `complete` book = the **earlier** of `summary.modified` and the date of its last reading session. If only one of them exists, use that one. | Marking books complete in bulk pushes `modified` later than the real finish, while reopening a finished book pushes the last session later. The earlier of the two is right in both cases. |
+| D9 | Top books and top authors only include books with at least 5 minutes of reading in the year (`MIN_BOOK_SECONDS`). The finished-books wall includes every `complete` book, even with 0 minutes. | This keeps wallpapers and glanced-at documents out of the rankings, while still crediting books that were read elsewhere and then marked complete. |
+| D10 | Local tests run in WSL Ubuntu (`luajit` 2.1, `libsqlite3` 3.45) through `scripts/test.ps1`. | Linux is closer to the Kindle, and the SQL runs on real SQLite through a small FFI binding (`tests/helpers/sqlite.lua`), not a mock. |
 
 ## 3. Metric definitions
 Filled in during M1 (see PROJECT.md section 6 for the spec).

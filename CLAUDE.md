@@ -30,7 +30,7 @@ Read `PROJECT.md` (full design), `SCREENS.md` (screen specs) and `design/` (PNG 
 3. Only after the owner says the Kindle tests pass: create a PRIVATE GitHub repo and push. Making it public is a separate, explicit later step.
 
 ## Commands (create these early and keep them working)
-- `luajit tests/run.lua` runs the unit tests (or `lua`, whichever is installed).
+- `luajit tests/run.lua` runs the unit tests. On this Windows PC LuaJIT lives in WSL Ubuntu: `powershell scripts/test.ps1` (or `wsl -d Ubuntu -- luajit tests/run.lua`).
 - `powershell scripts/deploy.ps1 -KindleDrive E:` copies the plugin to the Kindle.
 - `powershell scripts/pull-stats.ps1 -KindleDrive E:` copies `statistics.sqlite3` into `fixtures/private/`.
 - `powershell scripts/pull-log.ps1 -KindleDrive E:` copies `koreader/crash.log` for debugging.
