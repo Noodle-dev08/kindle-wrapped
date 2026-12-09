@@ -377,6 +377,53 @@
   // ---------------------------------------------------------------- cards
   var CARDS = [];
 
+  // 0. Cover slide, like the Kindle's intro screen: a welcome, the year, a shelf.
+  // It opens the set, so a story or carousel does not start with a bare number.
+  var SPINES = [[20, 64, 0], [16, 47, 1], [23, 79, 2], [17, 56, 3], [15, 70, 0], [21, 51, 2],
+    [19, 75, 1], [16, 60, 0], [23, 44, 3], [17, 80, 1], [20, 55, 2], [15, 67, 0], [19, 48, 3]];
+  CARDS.push({ name: 'intro', label: 'Intro', draw: function (ctx, d) {
+    var area = frame(ctx, d, 'night'), m = area.m;
+    halftone(ctx, 0, 0, 170 * S, 150 * S, 9 * S, 'rgba(255,92,173,0.35)', 'tl');
+    ring(ctx, W - 14 * S, area.top + 60 * S, 78 * S, 10 * S, PINK);
+    var year = String(d.year || '');
+    var maxW = W - 2 * PAD_X - 10 * S;
+    setFont(ctx, SERIF, 18 * S, 400);
+    var body = wrap(ctx, 'Every page I turned this year, counted on my own Kindle.', W - 2 * PAD_X, 2);
+    var shelfH = (area.compact ? 96 : 190) * S;   // stories have room for taller spines
+    var fixed = 32 * S + 56 * S + body.length * 26 * S + shelfH + 24 * S;
+    var size = Math.min(fit(ctx, year, DISPLAY, 230 * S, 900, 'normal', maxW, -0.05, 60 * S),
+      (area.bottom - area.top - fixed) / 0.86);
+    var heroH = 32 * S + size * 0.86 + 56 * S + body.length * 26 * S;
+    var tops = stack(area, [heroH, shelfH]);
+    lead(ctx, 'Welcome to my year in books', PAD_X, tops[0], PAPER);
+    hugeNumber(ctx, year, PAD_X, tops[0] + 32 * S, size, maxW, PAPER, PINK, 7 * S);
+    setFont(ctx, DISPLAY, 46 * S, 800, 'italic');
+    ctx.fillStyle = PINK;
+    var wy = tops[0] + 32 * S + size * 0.86 + 44 * S;
+    ctx.fillText('Wrapped.', PAD_X, wy);
+    pixelStar(ctx, PAD_X + ctx.measureText('Wrapped.').width + 26 * S, wy - 16 * S, 2.6 * S, PAPER, INK, PINK);
+    setFont(ctx, SERIF, 18 * S, 400);
+    ctx.fillStyle = GRAY;
+    body.forEach(function (l, i) { ctx.fillText(l, PAD_X, wy + 34 * S + i * 26 * S); });
+
+    // The shelf: thirteen spines in the brand tones, a star over the tallest.
+    var tones = [PAPER, CARD, GRAY, PINK], gap = 4 * S;
+    var total = SPINES.reduce(function (t, s) { return t + s[0] * S + gap; }, 0);
+    var k = Math.min(1, (W - 2 * PAD_X - 10 * S) / total);
+    var scaleH = (shelfH - 30 * S) / (80 * S);
+    var base = tops[1] + shelfH - 8 * S, x = PAD_X + 5 * S, tallest = 0, tx = 0;
+    SPINES.forEach(function (s) {
+      var w = s[0] * S * k, h = s[1] * S * scaleH;
+      rect(ctx, x, base - h, w, h, tones[s[2]]);
+      rect(ctx, x, base - h + 7 * S, w, 1.5 * S, 'rgba(17,17,17,0.55)');
+      rect(ctx, x, base - h + 11 * S, w, 1.5 * S, 'rgba(17,17,17,0.55)');
+      if (h > tallest) { tallest = h; tx = x + w / 2; }
+      x += w + gap * k;
+    });
+    rect(ctx, PAD_X, base, W - 2 * PAD_X, 6 * S, PAPER);
+    pixelStar(ctx, tx, base - tallest - 20 * S, 2.2 * S, PAPER, INK, PINK);
+  } });
+
   // 1. Summary: hot pink poster, the hours as one giant number.
   CARDS.push({ name: 'summary', label: 'Your year', draw: function (ctx, d, img) {
     var area = frame(ctx, d, 'hot'), m = area.m;

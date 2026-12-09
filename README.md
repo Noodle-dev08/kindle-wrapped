@@ -36,7 +36,7 @@ Then open **Tools → Reading Wrapped**. To see the full design before you have 
 statistics.sqlite3 ──SQL aggregation──▶ core/stats ──▶ cached result (JSON)
  book sidecars (.sdr) ─status─┘              │
  book files / cover cache ──▶ ui/covers ─────┼──▶ 9 e-ink screens (KOReader widgets)
-                                             └──▶ LAN server ──▶ phone page ──▶ 9 story cards
+                                             └──▶ LAN server ──▶ phone page ──▶ 10 story cards
 ```
 
 - **Pure Lua core** (`wrapped/core/`): SQL aggregation, metrics, archetypes, layout math, a MOBI cover reader and the HTTP router. It never touches KOReader, so it runs and is tested with plain `luajit`.

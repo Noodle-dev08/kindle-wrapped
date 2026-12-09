@@ -2,7 +2,7 @@
  * Kindle Wrapped phone page. Served by the Kindle over the local network
  * (wrapped/share/server.lua); everything it needs comes from the Kindle.
  * Flow: read the token from the URL, load fonts, fetch wrapped.json and the
- * real covers, draw the nine cards (cards.js) as stories or posts, offer saving.
+ * real covers, draw the cards (cards.js) as stories or posts, offer saving.
  *
  * Saving (D24): the page is plain http on a LAN, which is not a "secure context",
  * so phones hide the Web Share API and iPhones send downloads to Files, not Photos.
@@ -20,6 +20,7 @@
   var sets = { story: [], post: [] };   // per format: [{ name, label, blob, url }]
   var format = 'story';
   var current = 0;
+  var COUNT = window.WrappedCards.list.length;   // cards per format (intro to thanks)
   var data = null, covers = {};
   var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS reports a Mac
@@ -88,7 +89,7 @@
       String(i + 1).padStart(2, '0') + '-' + cards()[i].name + '.png';
   }
 
-  // Draws the nine cards of one format (once; switching back reuses them).
+  // Draws every card of one format (once; switching back reuses them).
   var rendering = {};
   function renderCards(fmt) {
     var grid = $('grid');
@@ -143,7 +144,7 @@
     format = fmt;
     $('tab-story').setAttribute('aria-selected', String(fmt === 'story'));
     $('tab-post').setAttribute('aria-selected', String(fmt === 'post'));
-    $('save').textContent = fmt === 'post' ? 'Save all 9 posts' : 'Save all 9 stories';
+    $('save').textContent = 'Save all ' + COUNT + (fmt === 'post' ? ' posts' : ' stories');
     $('save').disabled = true;
     renderCards(fmt).then(function () { if (format === fmt) $('save').disabled = false; });
   }
@@ -264,10 +265,11 @@
     data = res[1];
     footer(data.branding);
     $('headline').textContent = 'Your ' + (data.year || '') + ' Wrapped is ready.';
-    if (data.demo) $('sub').textContent = 'Sample data: 9 cards made on a Kindle. Nothing was uploaded anywhere.';
+    $('sub').textContent = (data.demo ? 'Sample data: ' : '') + COUNT + ' cards, made on ' +
+      (data.demo ? 'a' : 'your') + ' Kindle. Nothing was uploaded anywhere.';
     $('hint').textContent = IOS ?
       'Save all shows every picture: press and hold each one, then tap Save to Photos.' :
-      'Save all downloads the 9 pictures. Your browser may ask once to allow several downloads.';
+      'Save all downloads the ' + COUNT + ' pictures. Your browser may ask once to allow several downloads.';
     $('tab-story').addEventListener('click', function () { setFormat('story'); });
     $('tab-post').addEventListener('click', function () { setFormat('post'); });
     $('save').addEventListener('click', saveAll);

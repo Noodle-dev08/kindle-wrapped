@@ -46,7 +46,7 @@ a { color: var(--paper); }
 .tabs button[aria-selected="true"] span { color: #5A5A5A; }
 
 .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.grid.post { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.grid.post { gap: 6px; }
 .card {
   position: relative; aspect-ratio: 9 / 16; padding: 0; border: 0; overflow: hidden;
   background: #2B2B2B; cursor: pointer;
