@@ -112,6 +112,9 @@ LAN IP address: `require("ffi/netinfo")`, `NetInfo:new():retrieve()` lists the i
 | D16 | The phone page draws the story cards itself, on a `<canvas>`, from `wrapped.json` and the color covers. | The Kindle has a grayscale screen and little RAM; the phone has color and a fast CPU. Cards come out at exactly 1080x1920 in color, with no image encoding on the device. |
 | D17 | In demo mode every book gets the typographic cover. | The synthetic books have no files, and showing real covers for made-up reading data would be misleading. |
 | D18 | The phone page restores canvas `letterSpacing` to `'0px'`, not to the value it read. | In Chromium a fresh context reports `""`, and assigning `""` is ignored, so tracked text leaked into every later line. Found by eye in the browser preview. |
+| D19 | Book statuses come from every sidecar found in the library folders (the same bounded walk as the covers), not only from books in reading history. Copies of one book (same partial MD5) merge: complete if any copy says so, finished on the earliest date. A complete book with no statistics still joins the library wall, titled from its sidecar, then the MOBI header, then the file name. | The owner's first device test: two books marked complete in 2026 were missing because they had left `history.lua`, and KOReader had recorded no reading time for them. A book re-marked complete in a later year (bulk "mark as read") keeps its first finish date. |
+| D20 | A cover from the weakest source (the first picture in a MOBI's text) is dropped when it looks like a scanned title page: under 1% colored samples and at least 30% near-white (`core/covercheck.lua`, decoded in color with TurboJPEG). The book gets the typographic cover. | One of the owner's books has only a black-and-white title page; as a "cover" it looked like a mistake. Measured on the owner's books: title page 0% colored, palest real cover 7%. |
+| D21 | The viewer ignores taps for 0.4 s after a screen is drawn, and redraws for covers only if a placeholder was shown, with a partial (non-flashing) refresh. | On the device, taps made while a cover screen was drawing were replayed afterwards and skipped a page; covers that were already cached still caused a second full flash. |
 
 ## 3. Metric definitions (implemented in M1)
 The pure modules are in `wrapped.koplugin/wrapped/core/`. Each line names its test.
@@ -156,7 +159,7 @@ Nothing in the KOReader UI can run on a PC without a KOReader build, so three sm
 - Reading times inherit KOReader's per-page clamp (5 s to 120 s by default), so they are approximate.
 - "Finished in a year" depends on the book being marked complete in KOReader, and on its file still being in history (section 1.3).
 - PDF/DjVu covers are grayscale on the phone and story cards (they are rendered pages on a grayscale device). EPUB-family covers are in full color.
-- Some books have no real cover image at all (one of the owner's 8 MOBIs). They get the typographic cover, and **About** reports how many.
-- A MOBI whose first in-text image is a title page, not a cover (one of the owner's books), shows that title page. It is the book's own picture, so it is kept.
+- Some books have no real cover image at all, or only a title page (D20). They get the typographic cover (a printed-style design, not a placeholder box), and **About** reports how many.
+- Reading time only exists for books read in KOReader with statistics on. A book read elsewhere, or before statistics were on, still counts as finished (D19) but cannot appear in the top books or hours.
 - The phone page is plain HTTP on the LAN, which is not a "secure context", so the Web Share API with files is often unavailable. The share button only appears when `navigator.canShare({files})` says yes; press-and-hold and download always work.
 - Guest Wi-Fi networks that isolate devices block the phone from reaching the Kindle.

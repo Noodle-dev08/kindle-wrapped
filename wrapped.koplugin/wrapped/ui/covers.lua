@@ -34,7 +34,9 @@ local rapidjson = require("rapidjson")
 local util = require("util")
 
 local json = require("wrapped/core/json")
+local covercheck = require("wrapped/core/covercheck")
 local layout = require("wrapped/core/layout")
+local library = require("wrapped/ui/library")
 local mobi = require("wrapped/core/mobi")
 
 pcall(ffi.cdef, "void free(void *ptr);")
@@ -42,16 +44,12 @@ pcall(ffi.cdef, "void free(void *ptr);")
 local Covers = {}
 Covers.__index = Covers
 
-Covers.INDEX_VERSION = 1
+Covers.INDEX_VERSION = 2   -- 2: title pages are no longer covers
 local MISS_RETRY_SECONDS = 24 * 3600   -- look again for missing covers once a day
-local SCAN_MAX_ENTRIES = 4000          -- library scan budget (directory entries)
-local SCAN_MAX_DEPTH = 4
-
-local BOOK_EXT = {
-    epub = true, kepub = true, fb2 = true, fb3 = true, mobi = true, azw = true, azw3 = true, prc = true,
-    pdf = true, djvu = true, cbz = true, cbr = true, xps = true, docx = true, rtf = true, txt = false,
-}
+local BOOK_EXT = library.BOOK_EXT
 local IMAGE_EXT = { jpeg = "jpg", png = "png", gif = "gif" }
+
+local is_title_page   -- defined with the extraction code below
 
 local function ext_of(path) return (path:match("%.([^./]+)$") or ""):lower() end
 local function exists(path) return path and lfs.attributes(path, "mode") == "file" end
@@ -160,34 +158,12 @@ function Covers:find_files(wanted)
         dirs[#dirs + 1] = row.directory:gsub("/$", "")
     end
 
-    -- 3. Scan the library: home folder, the folders above, and the Kindle's user area.
+    -- 3. Walk the library (shared with data.lua; bounded in depth and entries).
     if left > 0 then
-        local roots = { G_reader_settings and G_reader_settings:readSetting("home_dir") }
-        for _, d in ipairs(dirs) do roots[#roots + 1] = d end
-        roots[#roots + 1] = "/mnt/us"
-        local budget = SCAN_MAX_ENTRIES
-        local scanned = {}
-        local function scan(dir, depth)
-            if left == 0 or budget <= 0 or scanned[dir] or not is_dir(dir) then return end
-            scanned[dir] = true
-            local ok, iter, state = pcall(lfs.dir, dir)
-            if not ok then return end
-            for name in iter, state do
-                budget = budget - 1
-                if left == 0 or budget <= 0 then break end
-                if name:sub(1, 1) ~= "." and not name:match("%.sdr$") then
-                    local path = dir .. "/" .. name
-                    local mode = lfs.attributes(path, "mode")
-                    if mode == "file" then
-                        consider(path)
-                    elseif mode == "directory" and depth < SCAN_MAX_DEPTH
-                        and name ~= "koreader" and name ~= "system" and name ~= "extensions" then
-                        scan(path, depth + 1)
-                    end
-                end
-            end
-        end
-        for _, root in ipairs(roots) do if root then scan(root, 0) end end
+        library.each_book(function(path)
+            consider(path)
+            return left == 0
+        end, dirs)
     end
     return found
 end
@@ -275,8 +251,16 @@ function Covers:extract(path)
     end
 
     if mobi.EXTENSIONS[ext_of(path)] then
-        local bytes, kind = mobi.cover(path)
-        if bytes then return { bytes = bytes, kind = kind }, "file" end
+        local bytes, kind, how = mobi.cover(path)
+        if bytes then
+            -- The weakest source (first picture in the text) is sometimes a scanned
+            -- title page; show the typographic cover instead (D20). CRE would only
+            -- find the same picture, so stop here.
+            if how == "first_text_image" and kind == "jpeg" and is_title_page(bytes) then
+                return nil, "title_page"
+            end
+            return { bytes = bytes, kind = kind }, "file"
+        end
     end
 
     -- Other formats (and MOBI files our parser rejected): KOReader's document engines,
@@ -306,6 +290,23 @@ function Covers:extract(path)
     end)
     pcall(doc.close, doc)
     return result, result and "file" or nil
+end
+
+--- True when a JPEG looks like a title page (core/covercheck.lua). Decodes once in
+--- color (KOReader decodes in gray on a gray screen); errors mean "no".
+is_title_page = function(bytes)
+    local ok, result = pcall(function()
+        local Jpeg = require("ffi/jpeg")
+        local bb, w, h = Jpeg.openDocumentFromMem(bytes, true)
+        local verdict = covercheck.title_page(function(x, y)
+            local c = bb:getPixel(x, y)
+            return c.r, c.g, c.b
+        end, w, h)
+        bb:free()
+        return verdict
+    end)
+    if not ok then logger.warn("Wrapped: title-page check failed", result) end
+    return ok and result
 end
 
 -- Thumbnails ------------------------------------------------------------------
@@ -455,6 +456,7 @@ function Covers:resolve(md5, book, path)
         local ok, c, s = pcall(self.extract, self, path)
         if ok then cover, src = c, s else logger.warn("Wrapped: cover extract failed", path, c) end
     end
+    if src == "title_page" then return { none = true, reason = "title_page", at = os.time() } end
     if not cover then
         local ok, bb = pcall(self.bookinfo_cover, self, path, book.title)
         if ok and bb then cover, src = { bb = bb }, "koreader" end

@@ -188,19 +188,58 @@ function stats.finish_date(modified, last_date)
     return modified or last_date
 end
 
+--- One status per book from many sidecar records (list of { md5, status, modified,
+--- title, authors }). The same file can have several sidecars (copies in two folders,
+--- a renamed file). A book counts as complete if any copy says so, and it was
+--- finished when the first copy was marked complete. Returns md5 -> record.
+function stats.merge_statuses(records)
+    local out = {}
+    for _, r in ipairs(records) do
+        if r.md5 then
+            local cur = out[r.md5]
+            local better
+            if not cur then
+                better = true
+            elseif (r.status == "complete") ~= (cur.status == "complete") then
+                better = r.status == "complete"
+            else
+                -- Same kind: keep the earliest valid date.
+                better = dates.parse(r.modified) and (not dates.parse(cur.modified) or r.modified < cur.modified)
+            end
+            if better then
+                out[r.md5] = { status = r.status, modified = r.modified,
+                               title = r.title or (cur and cur.title), authors = r.authors or (cur and cur.authors) }
+            elseif cur then
+                cur.title = cur.title or r.title
+                cur.authors = cur.authors or r.authors
+            end
+        end
+    end
+    return out
+end
+
 --- Books marked complete and finished inside `year`, in finish order.
---- statuses: md5 -> { status = "complete"|..., modified = "YYYY-MM-DD" } (from sidecars).
+--- statuses: md5 -> { status = "complete"|..., modified = "YYYY-MM-DD", title, authors }
+--- (from sidecars). A complete book with no statistics at all (read before statistics
+--- were on, or on another reader) still counts, with the title its sidecar knows.
 function stats.finished_books(catalog, statuses, year)
     local prefix = tostring(year) .. "-"
-    local out = {}
+    local out, in_catalog = {}, {}
+    local function add(title, authors, md5, fd)
+        if fd and fd:sub(1, 5) == prefix then
+            out[#out + 1] = { title = title, author = stats.author_line(authors), cover_key = md5, finished = fd }
+        end
+    end
     for _, b in ipairs(catalog) do
+        if b.md5 then in_catalog[b.md5] = true end
         local st = b.md5 and statuses[b.md5]
         if st and st.status == "complete" then
-            local fd = stats.finish_date(st.modified, b.last_date)
-            if fd and fd:sub(1, 5) == prefix then
-                out[#out + 1] = { title = b.title, author = stats.author_line(b.authors),
-                                  cover_key = b.md5, finished = fd }
-            end
+            add(b.title, b.authors, b.md5, stats.finish_date(st.modified, b.last_date))
+        end
+    end
+    for md5, st in pairs(statuses) do
+        if not in_catalog[md5] and st.status == "complete" and st.title and st.title ~= "" then
+            add(st.title, st.authors, md5, stats.finish_date(st.modified, nil))
         end
     end
     table.sort(out, function(x, y)

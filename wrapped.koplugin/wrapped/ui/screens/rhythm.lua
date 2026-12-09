@@ -40,7 +40,7 @@ function screen.paint(ctx)
     local body_face = fonts.face("serif", 19 * u)
     local body_lh = floor(19 * 1.4 * u)
     -- Keep "10 PM" together on one line (no-break space).
-    local detail = (arch.detail or ""):gsub("(%d) ([AP]M)", "%194p%2")
+    local detail = (arch.detail or ""):gsub("(%d) ([AP]M)", "%1\194\160%2")
     local body = draw.wrap(body_face, detail, floor(400 * u), 4)
     local also_face = fonts.face("serif_italic", 16 * u)
     local also_h = arch.runner_up and floor(16 * 1.4 * u) + floor(6 * u) or 0

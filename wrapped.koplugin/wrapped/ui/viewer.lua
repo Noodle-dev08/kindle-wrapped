@@ -7,6 +7,10 @@ full e-ink refresh; nothing animates.
 
 Screens are plain modules with paint(ctx) and an optional tap(ctx, x, y)
 that may return true to swallow a tap (the Share screen's buttons).
+
+Taps that arrive while a screen is still being drawn are dropped. Drawing a
+screen with covers takes a moment on e-ink; people tap again, and the queued
+tap used to turn a second page as soon as the first one appeared.
 --]]
 
 local Device = require("device")
@@ -21,6 +25,11 @@ local draw = require("wrapped/ui/draw")
 local fonts = require("wrapped/ui/fonts")
 
 local Screen = Device.screen
+
+-- After a screen is drawn, ignore input this long (seconds). Taps queued during
+-- the draw are delivered right after it, so they fall inside this window.
+local INPUT_GRACE = 0.4
+local INPUT_FAILSAFE = 3   -- never stay blocked longer than this
 
 local SCREENS = {
     "wrapped/ui/screens/intro", "wrapped/ui/screens/hours", "wrapped/ui/screens/top_book",
@@ -62,6 +71,13 @@ function Viewer:init()
         }
     end
     self.state = {}   -- per-screen scratch space (e.g. the share server)
+    self.unblock = function() self.input_blocked = false end
+end
+
+function Viewer:blockInput(seconds)
+    self.input_blocked = true
+    UIManager:unschedule(self.unblock)
+    UIManager:scheduleIn(seconds or INPUT_FAILSAFE, self.unblock)
 end
 
 --- The drawing context handed to every screen.
@@ -78,6 +94,7 @@ end
 
 -- A screen error must never take KOReader down: log it and paint a message instead.
 function Viewer:paintTo(bb, x, y)
+    self.cover_pending = false   -- set by the cover widget when it drew a placeholder
     bb:paintRect(x, y, self.dimen.w, self.dimen.h, draw.PAPER)
     local screen = self.screens[self.index]
     local ok, err = pcall(screen.paint, self:context(bb))
@@ -88,6 +105,7 @@ function Viewer:paintTo(bb, x, y)
         draw.paragraph(bb, face, draw.wrap(face, "This screen could not be drawn. Tap to continue.",
             self.dimen.w - 160), 80, 200, 50, draw.INK)
     end
+    if self.input_blocked then self:blockInput(INPUT_GRACE) end
 end
 
 function Viewer:go(step)
@@ -102,6 +120,7 @@ function Viewer:go(step)
         local ok, err = pcall(entering.enter, self:context(nil))
         if not ok then logger.err("Wrapped: enter screen", self.index, err) end
     end
+    self:blockInput()
     UIManager:setDirty(self, "full")
     return true
 end
@@ -111,14 +130,16 @@ function Viewer:refresh(mode)
     UIManager:setDirty(self, mode or "ui")
 end
 
---- Called when background cover extraction finishes: redraw if this screen shows covers.
+--- Called when background cover extraction finishes. Redraw only if this screen
+--- actually drew a placeholder while waiting, and without a black flash: covers
+--- that were already cached never cause a second refresh.
 function Viewer:onCoversReady()
     if self.closed then return end
-    local screen = self.screens[self.index]
-    if screen and screen.uses_covers then self:refresh("full") end
+    if self.cover_pending then self:refresh("partial") end
 end
 
 function Viewer:onTap(_, ges)
+    if self.input_blocked then return true end
     local x, y = ges.pos.x, ges.pos.y
     local W, H = self.dimen.w, self.dimen.h
     if x < W * 0.15 and y < H * 0.08 then return self:onClose() end
@@ -131,17 +152,19 @@ function Viewer:onTap(_, ges)
 end
 
 function Viewer:onSwipe(_, ges)
+    if self.input_blocked then return true end
     if ges.direction == "west" then return self:go(1) end
     if ges.direction == "east" then return self:go(-1) end
     return true
 end
 
-function Viewer:onNext() return self:go(1) end
-function Viewer:onPrev() return self:go(-1) end
+function Viewer:onNext() return self.input_blocked or self:go(1) end
+function Viewer:onPrev() return self.input_blocked or self:go(-1) end
 
 function Viewer:onShow()
     local first = self.screens[self.index]
     if first.enter then pcall(first.enter, self:context(nil)) end
+    self:blockInput()
     UIManager:setDirty(self, "full")
     return true
 end
@@ -153,6 +176,7 @@ end
 
 function Viewer:onCloseWidget()
     self.closed = true
+    UIManager:unschedule(self.unblock)
     for _, screen in ipairs(self.screens) do
         if screen.leave then pcall(screen.leave, self:context(nil)) end
     end

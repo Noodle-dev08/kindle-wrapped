@@ -16,6 +16,7 @@ local FILES = {
     "test_synthetic",
     "test_render_core",
     "test_mobi",
+    "test_covercheck",
     "test_cover_cache",
     "test_router",
     "test_syntax",

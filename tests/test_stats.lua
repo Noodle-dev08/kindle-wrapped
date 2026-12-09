@@ -124,6 +124,38 @@ return function(t)
         t.eq(got, { "Early@2026-02-01", "Elsewhere@2026-10-27", "Late@2026-11-01" })
     end)
 
+    t.test("finished_books: complete books with no statistics come from their sidecar", function()
+        local catalog = { { title = "Tracked", authors = "A", md5 = "1", last_date = "2026-10-01" } }
+        local statuses = {
+            ["1"] = { status = "complete", modified = "2026-10-05", title = "Sidecar name ignored" },
+            ["9"] = { status = "complete", modified = "2026-08-18", title = "Untracked", authors = "Z\nY" },
+            ["8"] = { status = "complete", modified = "2025-12-15", title = "Last year" },
+            ["7"] = { status = "reading", modified = "2026-05-01", title = "Unfinished" },
+            ["6"] = { status = "complete", modified = "2026-05-01" },               -- no title: skipped
+        }
+        local got = stats.finished_books(catalog, statuses, 2026)
+        t.eq(#got, 2)
+        t.eq(got[1].title .. "|" .. got[1].author .. "|" .. got[1].cover_key .. "|" .. got[1].finished,
+            "Untracked|Z, Y|9|2026-08-18")
+        t.eq(got[2].title .. "@" .. got[2].finished, "Tracked@2026-10-01")   -- catalog title, D8 date
+    end)
+
+    t.test("merge_statuses: duplicates of one book merge; complete wins; earliest date", function()
+        local m = stats.merge_statuses({
+            { md5 = "h", status = "complete", modified = "2026-08-03", title = "Copy B" },  -- re-marked later
+            { md5 = "h", status = "complete", modified = "2025-12-15" },                  -- first finished
+            { md5 = "r", status = "reading", modified = "2026-02-06", title = "R" },
+            { md5 = "r", status = "complete", modified = "2026-06-28" },
+            { md5 = "r", status = "reading", modified = "2026-01-01" },
+            { md5 = nil, status = "complete", modified = "2026-01-01", title = "no md5" },
+        })
+        t.eq(m.h.status .. " " .. m.h.modified .. " " .. m.h.title, "complete 2025-12-15 Copy B")
+        t.eq(m.r.status .. " " .. m.r.modified .. " " .. m.r.title, "complete 2026-06-28 R")
+        local n = 0
+        for _ in pairs(m) do n = n + 1 end
+        t.eq(n, 2)
+    end)
+
     t.test("days_in_window: so far this year, whole past years, none for future", function()
         set_tz("UTC0")
         local now = ts(2026, 12, 9, 12, 0)

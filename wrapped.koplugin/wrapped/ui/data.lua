@@ -5,8 +5,6 @@ All metric logic lives in wrapped/core/ (pure, unit tested).
 --]]
 
 local DataStorage = require("datastorage")
-local DocSettings = require("docsettings")
-local ReadHistory = require("readhistory")
 local SQ3 = require("lua-ljsqlite3/init")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
@@ -14,12 +12,13 @@ local rapidjson = require("rapidjson")
 
 local db = require("wrapped/core/db")
 local json = require("wrapped/core/json")
+local library = require("wrapped/ui/library")
 local stats = require("wrapped/core/stats")
 local synthetic = require("wrapped/core/synthetic")
 
 local data = {}
 
-data.CACHE_VERSION = 1   -- bump when the result shape changes
+data.CACHE_VERSION = 2   -- bump when the result shape or its rules change
 
 local function stats_path() return DataStorage:getSettingsDir() .. "/statistics.sqlite3" end
 local function cache_dir() return DataStorage:getDataDir() .. "/wrapped" end
@@ -64,34 +63,29 @@ function data.years()
     return with_db(function(q) return db.years(q) end)
 end
 
---- md5 -> { status, modified } for every book in KOReader's history that has a sidecar.
---- The statistics DB has no file paths; history + sidecar partial_md5 bridge the gap
---- (docs/how-it-works.md section 1.3). DocSettings is only read, never flushed.
+--- md5 -> { status, modified, title, authors } for every book on the device that has
+--- a sidecar, not only the ones in reading history: history is cleared by users and
+--- only lists books opened since, but "Read" folders are full of finished books (D19).
+--- The statistics DB has no file paths; the sidecar's partial_md5 bridges the gap
+--- (docs/how-it-works.md section 1.3). Sidecars are only read, never written.
+--- Also returns a signature of the sidecars, for the cache.
 function data.statuses()
-    local out = {}
-    for _, item in ipairs(ReadHistory.hist or {}) do
-        local file = item.file
-        if file and DocSettings:hasSidecarFile(file) then
-            local ok, ds = pcall(DocSettings.open, DocSettings, file)
-            if ok and ds then
-                local md5 = ds:readSetting("partial_md5_checksum")
-                local summary = ds:readSetting("summary")
-                if md5 and type(summary) == "table" then
-                    out[md5] = { status = summary.status, modified = summary.modified }
-                end
-            end
-        end
+    local ok, list, signature = pcall(library.sidecars)
+    if not ok then
+        logger.warn("Wrapped: library scan failed", list)
+        list, signature = {}, "scan-failed"
     end
-    return out
+    return stats.merge_statuses(library.status_records(list)), signature
 end
 
--- Anything that changes the result changes one of these mtimes (stats are written
--- to the -wal file first on WAL devices; status changes touch history.lua).
-local function source_signature()
+-- Anything that changes the result changes one of these: stats are written to the
+-- -wal file first on WAL devices; status changes touch the book's sidecar.
+local function source_signature(sidecar_signature)
     local parts = {}
     for _, p in ipairs({ stats_path(), stats_path() .. "-wal", DataStorage:getDataDir() .. "/history.lua" }) do
         parts[#parts + 1] = tostring(lfs.attributes(p, "modification") or 0)
     end
+    parts[#parts + 1] = sidecar_signature
     return table.concat(parts, ":")
 end
 
@@ -122,7 +116,8 @@ end
 
 --- The Wrapped result for `year`, from cache when the sources are unchanged.
 function data.get(year, branding)
-    local signature = source_signature()
+    local statuses, sidecar_signature = data.statuses()
+    local signature = source_signature(sidecar_signature)
     local cached = read_cache(year, signature)
     if cached then
         logger.info("Wrapped: using cached result for", year)
@@ -131,7 +126,7 @@ function data.get(year, branding)
     end
     local t0 = os.clock()
     local raw = with_db(function(q) return db.collect(q, year) end)
-    local result = stats.build(raw, { statuses = data.statuses(), branding = branding })
+    local result = stats.build(raw, { statuses = statuses, branding = branding })
     result.cache_version = data.CACHE_VERSION
     result.source_signature = signature
     logger.info("Wrapped: computed", year, "in", string.format("%.2f s", os.clock() - t0))

@@ -16,6 +16,22 @@ return function(t)
         end
     end)
 
+    -- A string escape mangled by a tool once turned "\194\160" (no-break space) into a
+    -- raw control byte plus "94p", which compiled fine and showed junk on screen.
+    t.test("syntax: no raw control bytes in plugin source (write escapes instead)", function()
+        local web = io.popen('find "' .. t.root .. '/wrapped.koplugin/web" -type f | sort')
+        local all = {}
+        for _, f in ipairs(files) do all[#all + 1] = f end
+        if web then for line in web:lines() do all[#all + 1] = line end web:close() end
+        for _, f in ipairs(all) do
+            local h = assert(io.open(f, "rb"))
+            local s = h:read("*a")
+            h:close()
+            local at = s:find("[%z\1-\8\11\12\14-\31]")
+            t.ok(at == nil, f .. ": control byte at offset " .. tostring(at))
+        end
+    end)
+
     -- Globals a plugin file may read: Lua's own plus KOReader's G_reader_settings.
     local ALLOWED = {
         G_reader_settings = true, G_defaults = true,

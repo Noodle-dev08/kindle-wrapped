@@ -203,6 +203,12 @@ local function open_book(f)
                 local typ, len = u32(r0, p), u32(r0, p + 4)
                 if typ == 201 and len >= 12 then book.cover_off = u32(r0, p + 8) end
                 if typ == 202 and len >= 12 then book.thumb_off = u32(r0, p + 8) end
+                -- 100 = creator (one record per author), 503 = full title (text, UTF-8)
+                if typ == 100 and len > 8 then
+                    book.authors = book.authors or {}
+                    book.authors[#book.authors + 1] = r0:sub(p + 8, p + len - 1)
+                end
+                if typ == 503 and len > 8 then book.title = r0:sub(p + 8, p + len - 1) end
                 if len < 8 then break end
                 p = p + len
             end
@@ -285,6 +291,23 @@ function mobi.cover(path)
     f:close()
     if not ok then return nil, tostring(bytes) end
     return bytes, kind, how
+end
+
+--- Title and authors from the EXTH header, or nil. authors is newline-separated,
+--- like KOReader's own multi-author strings.
+--- For books whose sidecar has no metadata (never opened since KOReader reset it).
+function mobi.metadata_from_handle(f)
+    local book = open_book(f)
+    if not book then return nil end
+    return { title = book.title, authors = book.authors and table.concat(book.authors, "\n") or nil }
+end
+
+function mobi.metadata(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local ok, meta = pcall(mobi.metadata_from_handle, f)
+    f:close()
+    return ok and meta or nil
 end
 
 --- Extensions this parser understands.

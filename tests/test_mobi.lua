@@ -16,15 +16,27 @@ return function(t)
         return s .. string.rep("\0", math.max(0, (bytes or 8000) - #s))
     end
 
-    -- Builds a MOBI file. opts: text (string), images (list of bytes), exth (map type -> u32),
-    -- compression (1 or 2). Text is plain ASCII, which PalmDOC encodes as itself.
+    -- Builds a MOBI file. opts: text (string), images (list of bytes), exth (map type ->
+    -- u32, string, or list of strings for repeated records), compression (1 or 2).
+    -- Text is plain ASCII, which PalmDOC encodes as itself.
     local function build(opts)
         local text = opts.text or "<html><body>no images</body></html>"
         local exth = ""
         local exth_count = 0
-        for typ, value in pairs(opts.exth or {}) do
-            exth = exth .. be32(typ) .. be32(12) .. be32(value)
-            exth_count = exth_count + 1
+        local types = {}
+        for typ in pairs(opts.exth or {}) do types[#types + 1] = typ end
+        table.sort(types)
+        for _, typ in ipairs(types) do
+            local value = opts.exth[typ]
+            local values = type(value) == "table" and value or { value }
+            for _, v in ipairs(values) do
+                if type(v) == "string" then
+                    exth = exth .. be32(typ) .. be32(8 + #v) .. v
+                else
+                    exth = exth .. be32(typ) .. be32(12) .. be32(v)
+                end
+                exth_count = exth_count + 1
+            end
         end
         local header_len = 232
         local mobi_hdr = {}
@@ -141,6 +153,16 @@ return function(t)
         local text = '<img recindex="00001"><img recindex="00002">'
         local bytes, why = mobi.cover_from_handle(handle(build({ text = text, images = { LOGO, COVER } })))
         t.eq({ bytes, why }, { nil, "first image is not cover-like" })
+    end)
+
+    t.test("mobi: metadata reads EXTH 100 (authors, repeatable) and 503 (title)", function()
+        local data = build({ exth = { [100] = { "William Strunk Jr.", "E. B. White" }, [503] = "The Elements of Style",
+                                      [201] = 0 }, images = { COVER } })
+        local meta = mobi.metadata_from_handle(handle(data))
+        t.eq(meta.title, "The Elements of Style")
+        t.eq(meta.authors, "William Strunk Jr.\nE. B. White")   -- KOReader's multi-author form
+        t.eq(mobi.metadata_from_handle(handle(build({ images = { COVER } }))).authors, nil)
+        t.eq(mobi.metadata_from_handle(handle("not a mobi")), nil)
     end)
 
     t.test("mobi: not a MOBI, truncated, no images", function()

@@ -117,39 +117,82 @@
       ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
       return;
     }
+    typoCover(ctx, book || {}, x, y, w, h);
+  }
+
+  // The typographic cover, same design as the e-ink one (ui/widgets/cover.lua):
+  // a cream sheet in a double frame, author in spaced caps, the title in italic,
+  // and a dinkus (rule, diamond, rule) in the accent color. Medium sizes keep the
+  // title; small ones show the title's first letter.
+  function diamond(ctx, cx, cy, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
+    ctx.closePath(); ctx.fill();
+  }
+  function dinkus(ctx, cx, cy, width, r, line) {
+    var arm = (width - 2 * r) / 2 - r;
+    if (arm > 2) {
+      rect(ctx, cx - 2 * r - arm, cy - line / 2, arm, line, 'rgba(27,26,23,0.55)');
+      rect(ctx, cx + 2 * r, cy - line / 2, arm, line, 'rgba(27,26,23,0.55)');
+    }
+    diamond(ctx, cx, cy, r, ORANGE);
+  }
+  function initial(title) {
+    var t = String(title || '').trim();
+    var m = t.match(/^(?:the|an?)\s+(.+)/i);
+    var ch = Array.from(m ? m[1] : t)[0] || '?';
+    return ch.toUpperCase();
+  }
+  // Largest size (from `size` down) where the title fits in maxLines lines of maxW.
+  function fitTitle(ctx, title, size, maxW, maxLines, min) {
+    for (;;) {
+      setFont(ctx, DISPLAY, size, 800, 'italic');
+      var all = wrap(ctx, title, maxW, 99);
+      var widest = all.reduce(function (m, l) { return Math.max(m, ctx.measureText(l).width); }, 0);
+      if ((all.length <= maxLines && widest <= maxW) || size * 0.92 < min) return size;
+      size *= 0.92;
+    }
+  }
+  function typoCover(ctx, book, x, y, w, h) {
     rect(ctx, x, y, w, h, CREAM);
-    var b = Math.max(2, Math.round(w * 0.06)), line = Math.max(2, Math.round(w * 0.012));
-    ctx.strokeStyle = BG;
-    ctx.lineWidth = line;
-    ctx.strokeRect(x + b, y + b, w - 2 * b, h - 2 * b);
-    if (w < 140) {
-      // Too small for words: a dotted disc, like the e-ink pattern tiles.
+    var title = String(book.title || '') || 'Untitled';
+    ctx.textAlign = 'left';
+    if (w < 150) {
+      // Small: the first letter, a diamond near the bottom.
+      setFont(ctx, DISPLAY, w * 0.62, 800, 'italic');
+      var letter = initial(title);
       ctx.fillStyle = BG;
-      var r = w * 0.22, step = Math.max(4, w / 14);
-      for (var dx = -r; dx <= r; dx += step)
-        for (var dy = -r; dy <= r; dy += step)
-          if (dx * dx + dy * dy <= r * r) { ctx.beginPath(); ctx.arc(x + w / 2 + dx, y + h * 0.45 + dy, step * 0.28, 0, 7); ctx.fill(); }
+      ctx.fillText(letter, x + (w - ctx.measureText(letter).width) / 2, y + h * 0.58);
+      diamond(ctx, x + w / 2, y + h * 0.82, Math.max(2, w * 0.06), ORANGE);
       return;
     }
+    var k = w / 210, inset = 12 * k, line = Math.max(2, 2 * k);
+    ctx.strokeStyle = BG;
+    ctx.lineWidth = line;
+    ctx.strokeRect(x + inset + line / 2, y + inset + line / 2, w - 2 * inset - line, h - 2 * inset - line);
+    var gap = inset + line + Math.max(3, 4 * k);
+    ctx.lineWidth = Math.max(1, k);
+    ctx.strokeStyle = 'rgba(27,26,23,0.5)';
+    ctx.strokeRect(x + gap, y + gap, w - 2 * gap, h - 2 * gap);
+    var ix = x + gap, iw = w - 2 * gap, ih = h - 2 * gap, iy = y + gap, textW = iw - 24 * k;
+    var large = w >= 260;
+    if (large && book.author) {
+      setFont(ctx, SANS, Math.max(12, 10 * k), 700);
+      ctx.fillStyle = 'rgba(27,26,23,0.75)';
+      var a = wrap(ctx, String(book.author).toUpperCase(), textW, 1, 0.22)[0] || '';
+      spaced(ctx, a, x + w / 2, iy + 20 * k + 10 * k, 0.22, 'center');
+    }
+    var size = fitTitle(ctx, title, (large ? 30 : 36) * k, textW, 4, 12);
+    var lines = wrap(ctx, title, textW, 4);
+    var lh = size * 1.12, r = Math.max(4, 5 * k), space = 16 * k;
+    var block = lines.length * lh + space + 2 * r;
+    var ty = iy + (ih - block) / 2;
     ctx.fillStyle = BG;
     ctx.textAlign = 'center';
-    var size = w * 0.11, inner = w - 2 * b - w * 0.12, title = String(book.title || '').toUpperCase();
-    setFont(ctx, SERIF, size, 800);
-    // Shrink until the longest single word fits; wrap() can only break between words.
-    var longest = title.split(/\s+/).reduce(function (m, wd) { return Math.max(m, measure(ctx, wd, 0.04)); }, 0);
-    if (longest > inner) { size *= inner / longest; setFont(ctx, SERIF, size, 800); }
-    var lines = wrap(ctx, title, inner, 3, 0.04);
-    for (var i = 0; i < lines.length; i++) spaced(ctx, lines[i], x + w / 2, y + b + w * 0.2 + i * size * 1.15, 0.04, 'center');
-    var rr = w * 0.18, cy = y + h * 0.56;
-    ctx.beginPath(); ctx.arc(x + w / 2, cy, rr, 0, 7); ctx.lineWidth = line; ctx.stroke();
-    var st = Math.max(5, w / 26);
-    for (var px = -rr; px <= rr; px += st)
-      for (var py = -rr; py <= rr; py += st)
-        if (px * px + py * py <= (rr - st) * (rr - st)) { ctx.beginPath(); ctx.arc(x + w / 2 + px, cy + py, st * 0.25, 0, 7); ctx.fill(); }
-    setFont(ctx, SANS, Math.max(12, w * 0.05), 700);
-    var author = wrap(ctx, String(book.author || '').toUpperCase(), w - 2 * b - w * 0.1, 1, 0.18)[0] || '';
-    spaced(ctx, author, x + w / 2, y + h - b - w * 0.1, 0.18, 'center');
+    lines.forEach(function (l, i) { ctx.fillText(l, x + w / 2, ty + size * 0.9 + i * lh); });
     ctx.textAlign = 'left';
+    dinkus(ctx, x + w / 2, ty + lines.length * lh + space + r, iw * 0.5, r, Math.max(1.5, k));
   }
 
   // Same rules as core/layout.lua cover_wall (unit-tested there).
