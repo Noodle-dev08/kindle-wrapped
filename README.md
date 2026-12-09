@@ -8,7 +8,7 @@ Everything runs on the device. No account and no cloud: your reading data never 
 |---|---|---|---|
 | ![Intro screen](docs/media/eink-01-intro.png) | ![Top book screen](docs/media/eink-03-top_book.png) | ![Rhythm screen](docs/media/eink-05-rhythm.png) | ![Library screen](docs/media/eink-08-library.png) |
 
-<sub>Demo mode (synthetic sample year), rendered at the Paperwhite's 1072x1448 by the off-device preview tool. Demo books have no files, so they show the typographic cover design. With your own books, the plugin uses each book's real cover.</sub>
+<sub>A synthetic sample year, rendered at the Paperwhite's 1072x1448 by the off-device preview tool. Demo books have no files, so they show the typographic cover design. With your own books, the plugin uses each book's real cover.</sub>
 
 > **Status:** v0.1, in development. The core logic is unit-tested (92 tests). The KOReader UI, the share server and the phone page have **not yet been tested on a real device**.
 
@@ -28,7 +28,7 @@ Everything runs on the device. No account and no cloud: your reading data never 
 
 Short version: copy `wrapped.koplugin/` into `koreader/plugins/` on your e-reader and restart KOReader. You need KOReader with its **Reading statistics** plugin turned on (it is on by default). The full guide, with a Windows deploy script, is [docs/install.md](docs/install.md).
 
-Then open **Tools → Reading Wrapped**. To see the full design before you have a year of data, use **Demo mode (sample data)**.
+Then open **Tools → Reading Wrapped**. It shows your own reading only: there is no sample data on the device.
 
 ## How it works
 

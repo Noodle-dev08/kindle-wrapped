@@ -67,12 +67,12 @@ function Wrapped:menuItems()
     if first then
         items[#items + 1] = {
             text = _("Show my ") .. first .. _(" Wrapped"),
-            callback = function() self:open(first, false) end,
+            callback = function() self:open(first) end,
         }
         local others = {}
         for _, y in ipairs(years) do
             if y ~= first then
-                others[#others + 1] = { text = tostring(y), callback = function() self:open(y, false) end }
+                others[#others + 1] = { text = tostring(y), callback = function() self:open(y) end }
             end
         end
         if #others > 0 then
@@ -84,10 +84,6 @@ function Wrapped:menuItems()
             enabled = false,
         }
     end
-    items[#items + 1] = {
-        text = _("Demo mode (sample data)"),
-        callback = function() self:open(os.date("*t").year, true) end,
-    }
     items[#items + 1] = {
         text = _("Recompute (clear cache)"),
         callback = function()
@@ -116,18 +112,19 @@ function Wrapped:menuItems()
     return items
 end
 
---- Computes (or loads) the year, then shows the viewer. Demo mode never touches real data.
-function Wrapped:open(year, demo)
+--- Computes (or loads) the year, then shows the viewer.
+--- There is no demo mode on the device: people only ever see their own reading (D28).
+function Wrapped:open(year)
     local msg = InfoMessage:new{ text = _("Counting your pages…") }
     UIManager:show(msg)
     UIManager:forceRePaint()
     UIManager:nextTick(function()
         local ok, err = pcall(function()
             local data = require("wrapped/ui/data")
-            local result = demo and data.demo(year, self.branding) or data.get(year, self.branding)
+            local result = data.get(year, self.branding)
             local Covers = require("wrapped/ui/covers")
             local Viewer = require("wrapped/ui/viewer")
-            local covers = Covers:new{ demo = demo }
+            local covers = Covers:new{}
             UIManager:close(msg)
             local viewer = Viewer:new{
                 data = result,

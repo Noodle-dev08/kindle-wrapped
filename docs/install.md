@@ -35,7 +35,6 @@ First open PowerShell **in the repo folder** (for example `cd D:\kindle-wrapped`
 - Open a book or the file browser, then **Tools → Reading Wrapped**.
 - **Show my 2026 Wrapped** opens the recap for the current year (in January, last year's). Your other years are listed under **Other years**.
 - Tap anywhere in the right two thirds of the screen, or swipe left, for the next screen. Tap the left third, or swipe right, to go back. Tap the top-left corner (or press Back) to close the recap.
-- **Demo mode (sample data)** shows the full design with a synthetic year. Handy when your own data is still thin.
 - **Recompute (clear cache)** recounts everything. The result is cached, so the recap opens fast the second time.
 
 ### Sharing to your phone

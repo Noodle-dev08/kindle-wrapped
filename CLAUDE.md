@@ -20,7 +20,7 @@ Read `PROJECT.md` (full design), `SCREENS.md` (screen specs) and `design/` (PNG 
 ## Repo rules
 - Work only inside this repo folder. Never write to the Kindle drive except through `scripts/deploy.ps1`, and only after the user confirms. Never delete anything on the Kindle.
 - Pure logic (stats, archetypes, layout math) lives in modules that do NOT `require` any KOReader module, so they run with plain `luajit` and unit tests. KOReader-specific code (widgets, db handle, gestures, network) lives only under `wrapped.koplugin/wrapped/ui/` and `wrapped.koplugin/wrapped/share/`. Pure modules are in `wrapped.koplugin/wrapped/core/`. All modules are namespaced (`require("wrapped/core/stats")`) because KOReader shares one global `package.path` across plugins (docs/how-it-works.md, D1).
-- Personal data never enters git. `fixtures/private/`, `backups/`, `*.sqlite3`, `*.sdr/`, `My Clippings.txt` and exports are gitignored. Public tests and demo mode use the synthetic fixture generator.
+- Personal data never enters git. `fixtures/private/`, `backups/`, `*.sqlite3`, `*.sdr/`, `My Clippings.txt` and exports are gitignored. Public tests, the preview tool and README pictures use the synthetic fixture generator (there is no demo mode on the device).
 - Branding lives in one file (`wrapped.koplugin/branding.lua`): instagram `nadareadss`, github `Noodle-dev08`, `display_name` (ask the owner; leave empty until given).
 - Never ask the user for passwords or tokens in chat. GitHub login is done by the user running `gh auth login` themselves.
 

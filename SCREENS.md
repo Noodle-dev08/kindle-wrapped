@@ -17,7 +17,7 @@ The e-ink screens are the story cards (below) in grayscale: the same posters, mo
 - Refresh: full refresh when entering or leaving a screen; no animation. Background motifs are drawn before the header, and the header labels are knocked out of them.
 
 ## Footer component (screens 1 to 9)
-Left: 9 page dots (filled = current). Centre: `@nadareadss` (Inter 700). Right: the hint ("Tap to continue →", screen 1 "Tap to begin →", screen 9 "Home"). Top row: the section label in spaced capitals at left, "KINDLE WRAPPED · <year>" at right (screen 1 shows the device name, or "Sample data" in demo mode). Both rows take the mood's text colour.
+Left: 9 page dots (filled = current). Centre: `@nadareadss` (Inter 700). Right: the hint ("Tap to continue →", screen 1 "Tap to begin →", screen 9 "Home"). Top row: the section label in spaced capitals at left, "KINDLE WRAPPED · <year>" at right (screen 1 shows the device name, or "Sample data" in the off-device preview). Both rows take the mood's text colour.
 
 ## Navigation
 Tap right two thirds: next. Tap left third: previous. Swipe left/right also. Close with the KOReader Back gesture or a tap on the top-left corner. Screen 9 has two real buttons.

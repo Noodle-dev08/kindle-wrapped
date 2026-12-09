@@ -14,7 +14,6 @@ local db = require("wrapped/core/db")
 local json = require("wrapped/core/json")
 local library = require("wrapped/ui/library")
 local stats = require("wrapped/core/stats")
-local synthetic = require("wrapped/core/synthetic")
 
 local data = {}
 
@@ -140,23 +139,6 @@ function data.clear_cache()
     for name in lfs.dir(cache_dir()) do
         if name:match("^wrapped%-%d+%.json$") then os.remove(cache_dir() .. "/" .. name) end
     end
-end
-
---- A synthetic year in an in-memory database: no real data involved.
-function data.demo(year, branding)
-    local conn = SQ3.open(":memory:")
-    local ok, result = pcall(function()
-        local q = data.query_fn(conn)
-        local now = os.time()
-        local generated = synthetic.generate(year, { until_ts = now })
-        synthetic.load(q, generated)
-        local r = stats.build(db.collect(q, year), { statuses = generated.statuses, branding = branding, now = now })
-        r.demo = true
-        return r
-    end)
-    conn:close()
-    if not ok then error(result, 0) end
-    return result
 end
 
 return data
