@@ -11,7 +11,7 @@ Kindle Wrapped is a KOReader plugin: one folder, `wrapped.koplugin`, that goes i
 
 ## Option A: Windows with the deploy script
 
-Run these from the repo folder in PowerShell, with the Kindle plugged in over USB. These examples assume the Kindle shows up as drive `E:`; check its letter in File Explorer.
+First open PowerShell **in the repo folder** (for example `cd D:\kindle-wrapped`). From any other folder, Windows answers "the term 'scripts/deploy.ps1' is not recognized". Plug the Kindle in over USB. These examples assume the Kindle shows up as drive `E:`; check its letter in File Explorer.
 
 1. **Preview what would be copied.** This writes nothing:
    ```powershell

@@ -25,6 +25,9 @@ $ErrorActionPreference = 'Stop'
 $repo     = Split-Path -Parent $PSScriptRoot
 $src      = Join-Path $repo 'wrapped.koplugin'
 $drive    = $KindleDrive.TrimEnd('\').TrimEnd(':') + ':'
+if (-not (Test-Path "$drive\")) {
+    throw "Drive $drive not found. Plug in the Kindle, check its letter in File Explorer, and use that letter (for example -KindleDrive F:)."
+}
 $koreader = Join-Path $drive 'koreader'
 $plugins  = Join-Path $koreader 'plugins'
 $dest     = Join-Path $plugins 'wrapped.koplugin'

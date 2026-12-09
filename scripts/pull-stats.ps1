@@ -30,6 +30,9 @@ $ErrorActionPreference = 'Stop'
 $repo     = Split-Path -Parent $PSScriptRoot
 $out      = Join-Path $repo 'fixtures\private'
 $drive    = $KindleDrive.TrimEnd('\').TrimEnd(':') + ':'
+if (-not (Test-Path "$drive\")) {
+    throw "Drive $drive not found. Plug in the Kindle, check its letter in File Explorer, and use that letter (for example -KindleDrive F:)."
+}
 $koreader = Join-Path $drive 'koreader'
 $settings = Join-Path $koreader 'settings'
 

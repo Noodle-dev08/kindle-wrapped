@@ -15,6 +15,9 @@ $ErrorActionPreference = 'Stop'
 
 $repo  = Split-Path -Parent $PSScriptRoot
 $drive = $KindleDrive.TrimEnd('\').TrimEnd(':') + ':'
+if (-not (Test-Path "$drive\")) {
+    throw "Drive $drive not found. Plug in the Kindle, check its letter in File Explorer, and use that letter (for example -KindleDrive F:)."
+}
 $log   = Join-Path $drive 'koreader\crash.log'
 if (-not (Test-Path $log)) { throw "$log not found. Is the Kindle plugged in as $drive ?" }
 
