@@ -18,7 +18,7 @@ local synthetic = require("wrapped/core/synthetic")
 
 local data = {}
 
-data.CACHE_VERSION = 2   -- bump when the result shape or its rules change
+data.CACHE_VERSION = 3   -- bump when the result shape or its rules change
 
 local function stats_path() return DataStorage:getSettingsDir() .. "/statistics.sqlite3" end
 local function cache_dir() return DataStorage:getDataDir() .. "/wrapped" end
