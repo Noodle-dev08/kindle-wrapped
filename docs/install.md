@@ -2,7 +2,11 @@
 
 Kindle Wrapped is a KOReader plugin: one folder, `wrapped.koplugin`, that goes in KOReader's `plugins` folder. Nothing else on the device changes.
 
-> **Status:** the plugin has not been tested on a real device yet. Before installing, back up your `koreader/settings` folder (step 2 shows how).
+> **Status:** tested on a Kindle Paperwhite 4 with KOReader v2026.07.2. Back up your `koreader/settings` folder before installing anyway (Option B, step 2 shows how).
+
+## Get the plugin
+- **Easiest:** open the [latest release](https://github.com/Noodle-dev08/kindle-wrapped/releases/latest), download `wrapped.koplugin-v0.1.zip` and unzip it. You get one folder, `wrapped.koplugin`. Then follow **Option B** below.
+- **With the source:** click the green **Code** button → **Download ZIP** (or `git clone`). You need this for Option A, which uses the deploy script in `scripts/`.
 
 ## What you need
 - An e-reader running **KOReader** (developed against v2026.07.2 on a jailbroken Kindle Paperwhite 4). Other KOReader devices should work, because every size is computed from the screen size, but they are untested.

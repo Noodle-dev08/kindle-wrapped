@@ -80,4 +80,4 @@ Made by **[@nadareadss](https://instagram.com/nadareadss)**, GitHub [Noodle-dev0
 - Built on [KOReader](https://github.com/koreader/koreader) and its reading-statistics plugin.
 - Fonts: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License (bundled in `wrapped.koplugin/assets/fonts/`).
 
-License: to be decided before the first release (MIT is proposed).
+License: [AGPL-3.0](LICENSE), the same license as KOReader. The bundled fonts keep their own SIL Open Font License.

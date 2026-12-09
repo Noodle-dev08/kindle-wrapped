@@ -11,5 +11,5 @@ return {
     display_name = "",              -- optional footer name; empty = not shown
     -- "Get it for your Kindle" link. The profile for now; switch to the repo
     -- URL once the repository is public.
-    project_url = "https://github.com/Noodle-dev08",
+    project_url = "https://github.com/Noodle-dev08/kindle-wrapped",
 }

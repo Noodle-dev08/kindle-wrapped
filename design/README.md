@@ -1,5 +1,7 @@
 # Design reference
 
+> **Early mock-ups, kept to show the design process.** These calm black-and-white frames were the first design. The final product moved to bold poster-style story cards, drawn in grayscale on the Kindle: see the pictures in the [main README](../README.md).
+
 `frames/` has PNG renders of every screen from the prototype (cropped from a screenshot, so low resolution, and the fonts fell back to a generic serif and sans because web fonts could not load there).
 The real typefaces are **Literata** (serif, display and body) and **Inter** (labels). Both are open source (SIL OFL).
 

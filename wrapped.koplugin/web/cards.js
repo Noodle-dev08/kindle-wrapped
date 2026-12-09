@@ -971,6 +971,9 @@
     setFont(ctx, SANS, 14 * S, 500);
     ctx.fillStyle = 'rgba(17,17,17,0.7)';
     var url = String(b.project_url || (b.github ? 'https://github.com/' + b.github : '')).replace(/^https?:\/\//, '');
+    // A repo URL can be long: shrink it to fit inside the ticket rather than clip it.
+    var urlMax = W - 2 * PAD_X - 4 * S - 32 * S;
+    for (var fs = 14; fs > 10 && ctx.measureText(url).width > urlMax; fs -= 0.5) setFont(ctx, SANS, (fs - 0.5) * S, 500);
     ctx.fillText(url, PAD_X + 16 * S, y + 66 * S);
     if (b.display_name) {
       ctx.textAlign = 'right';
