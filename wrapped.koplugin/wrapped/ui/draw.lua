@@ -41,6 +41,7 @@ end
 
 --- Paints one line with its baseline at `baseline`; returns the width painted.
 function draw.text(bb, face, text, x, baseline, color, tracking)
+    x, baseline = floor(x), floor(baseline)
     color = color or draw.INK
     if not tracking or tracking == 0 then
         return RenderText:renderUtf8Text(bb, x, baseline, face, text, true, false, color) or 0
@@ -82,6 +83,7 @@ end
 -- Shapes --------------------------------------------------------------------------
 
 function draw.rect(bb, x, y, w, h, color)
+    x, y, w, h = floor(x), floor(y), floor(w), floor(h)
     if w > 0 and h > 0 then bb:paintRect(x, y, w, h, color or draw.INK) end
 end
 

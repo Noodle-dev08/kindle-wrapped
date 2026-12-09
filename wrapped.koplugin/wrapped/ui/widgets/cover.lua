@@ -157,13 +157,18 @@ local function medium(ctx, book, x, y, w, h)
 end
 
 --- Draws `book` (needs cover_key, title, author) at x, y in a w x h box.
---- opts.shadow: offset in device px for a #888 hard shadow (screen 3).
+--- opts.shadow: offset in device px for a hard shadow in opts.shadow_color (#888).
+--- opts.border: width of a frame around the cover in opts.line (ink), the cards' look.
 --- Returns true when the real cover was drawn.
 function cover.draw(ctx, book, x, y, w, h, opts)
     opts = opts or {}
     local bb, u = ctx.bb, ctx.u
     x, y, w, h = floor(x), floor(y), floor(w), floor(h)
-    if opts.shadow then draw.rect(bb, x + opts.shadow, y + opts.shadow, w, h, draw.gray(0x88)) end
+    local b = floor(opts.border or 0)
+    if opts.shadow then
+        draw.rect(bb, x - b + opts.shadow, y - b + opts.shadow, w + 2 * b, h + 2 * b, opts.shadow_color or draw.gray(0x88))
+    end
+    if b > 0 then draw.rect(bb, x - b, y - b, w + 2 * b, h + 2 * b, opts.line or draw.INK) end
 
     local img = ctx.covers and book and ctx.covers:get(book.cover_key, w, h)
     if img then

@@ -1,86 +1,97 @@
 --[[--
-Screen 3, Top book (SCREENS.md "3 Top book", design/frames/03-top-book.png):
-the most-read book's real cover with a hard shadow, title, author, and a
-time / pages / days strip. UNTESTED ON DEVICE.
+Screen 3, Top book: the top-book card in gray. The real cover on a light
+"blush" poster, framed in ink with a hard shadow, in a spotlight of rays,
+with a "No.1" badge and pixel stars; title, author and an ink stats strip.
 --]]
 
-local blocks = require("wrapped/ui/widgets/blocks")
 local chrome = require("wrapped/ui/widgets/chrome")
 local cover = require("wrapped/ui/widgets/cover")
 local draw = require("wrapped/ui/draw")
 local fonts = require("wrapped/ui/fonts")
 local format = require("wrapped/core/format")
+local poster = require("wrapped/ui/poster")
 
-local floor = math.floor
+local floor, max, min = math.floor, math.max, math.min
 
 local screen = { hint = "Tap to continue →", uses_covers = true }
 
-local function is_finished(data, book)
-    for _, b in ipairs(data.library or {}) do
-        if b.cover_key == book.cover_key then return true end
+local function strip(ctx, area, y, h, book)
+    local bb, S, m = ctx.bb, ctx.S, ctx.m
+    draw.rect(bb, area.x, y, area.w, h, draw.INK)
+    local days = book.days or 1
+    local cells = {
+        { format.hm(book.seconds or 0), "time spent" },
+        { tostring(book.pages or 0), book.pages == 1 and "page" or "pages" },
+        { tostring(days), days == 1 and "day" or "days" },
+    }
+    local cw = area.w / 3
+    local lface = fonts.face("sans_bold", 10 * S)
+    local lt = poster.track(10 * S, 0.16)
+    for i, c in ipairs(cells) do
+        local cx = floor(area.x + (i - 1) * cw + cw / 2)
+        local vface = poster.fit("display", floor(28 * S), c[1], floor(cw - 16 * S), 0)
+        poster.text_at(bb, vface, c[1], cx, y + floor(h / 2 + 1 * S), draw.PAPER, "center")
+        poster.text_at(bb, lface, c[2]:upper(), cx, y + floor(h / 2 + 21 * S), m.accent, "center", lt)
+        if i > 1 then
+            draw.rect(bb, floor(area.x + (i - 1) * cw), y + floor(16 * S), max(1, floor(1.5 * S)), h - floor(32 * S),
+                draw.gray(0x55))
+        end
     end
-    return false
+end
+
+local function badge(bb, S, m, x, y)
+    draw.circle(bb, x, y, floor(30 * S), draw.INK)
+    poster.ring(bb, x, y, floor(25 * S), 1.5 * S, m.accent)
+    local face = fonts.face("display_black_italic", 21 * S)
+    poster.text_at(bb, face, "No.1", x, y + floor(7 * S), draw.PAPER, "center")
 end
 
 function screen.paint(ctx)
-    local bb, u, pad, W = ctx.bb, ctx.u, ctx.pad, ctx.W
     local data = ctx.data
-    chrome.header(ctx, "02 · Top book", ctx.index .. " / " .. ctx.total)
     local book = data.top_books and data.top_books[1]
+    local S = ctx.W / 360
+    local tface = fonts.face("display", 36 * S)
+    local ttrack = poster.track(36 * S, -0.02)
+    local title_lines = book and draw.wrap(tface, book.title or "", ctx.W - 2 * ctx.pad, 2, ttrack) or {}
+    local strip_h = floor(64 * S)
+    local text_h = #title_lines * floor(38 * S) + floor(30 * S)
 
-    local lead_face = fonts.face("serif", 24 * u)
-    local lead_h = floor(24 * 1.3 * u)
+    -- Rays and ring are background: they go behind the header, centred on the cover.
+    local ch, tops
+    local area = poster.frame(ctx, "blush", "02 · Top book", function(bb, s, _, a)
+        if not book then return end
+        ch = min(floor(280 * s), a.bottom - a.top - floor(40 * s) - text_h - strip_h - floor(30 * s))
+        tops = poster.stack(a, { floor(40 * s) + ch + floor(16 * s) + text_h, strip_h })
+        local cy = tops[1] + floor(40 * s) + floor(ch / 2)
+        poster.sunburst(bb, ctx.W / 2, cy, ctx.H, 18, draw.gray(0xC4), 0.05)
+        poster.ring(bb, ctx.W / 2, cy, ch * 0.72, 2 * s, draw.gray(0xAA))
+    end)
+    local bb, m = ctx.bb, area.m
     if not book then
-        local tops = chrome.stack(ctx, { lead_h, floor(300 * u) })
-        draw.paragraph(bb, lead_face, { "Your most-read book" }, pad, tops[1], lead_h, draw.INK, "center", W - 2 * pad)
-        blocks.empty(ctx, tops[2], floor(300 * u), "Read any book for five minutes and it will show up here.")
+        poster.empty(ctx, area, "Your most-read book", "Read any book for five minutes and it will show up here.")
         chrome.footer(ctx, screen.hint)
         return
     end
+    local cw = floor(ch * 0.68)
 
-    -- Sizes: the cover may shrink on short screens so the strip always fits.
-    local cw, ch = floor(210 * u), floor(300 * u)
-    local title_face = fonts.face("display", 42 * u)
-    local title_lh = floor(42 * 1.05 * u)
-    local title_lines = draw.wrap(title_face, book.title or "", W - 2 * pad, 2, -floor(0.02 * 42 * u))
-    local author_face = fonts.face("serif_italic", 19 * u)
-    local author_h = floor(19 * 1.4 * u)
-    local gap = floor(20 * u)
-    local strip_h = blocks.strip_height(ctx, 30)
-    local hero_h = lead_h + gap + ch + gap + #title_lines * title_lh + floor(4 * u) + author_h
-    local room = ctx.H - 2 * pad - chrome.header_height(ctx) - chrome.footer_height(ctx) - strip_h - 3 * gap
-    if hero_h > room then
-        local shrink = (ch - (hero_h - room)) / ch
-        cw, ch = floor(cw * shrink), floor(ch * shrink)
-        hero_h = room
-    end
+    poster.lead(ctx, "Your most-read book", ctx.W / 2, tops[1], draw.INK, "center")
+    local x, y = floor((ctx.W - cw) / 2), tops[1] + floor(40 * S)
+    cover.draw(ctx, book, x, y, cw, ch, { border = floor(2 * S), shadow = floor(8 * S), shadow_color = draw.INK })
+    badge(bb, S, m, x - floor(6 * S), y + floor(18 * S))
+    poster.star(bb, x + cw + floor(4 * S), y + floor(4 * S), 3.2 * S, draw.PAPER, draw.INK, m.accent)
+    poster.star(bb, x - floor(2 * S), y + ch - floor(30 * S), 2.2 * S, draw.PAPER, draw.INK, m.accent)
 
-    local tops = chrome.stack(ctx, { hero_h, strip_h })
-    local y = tops[1]
-    draw.paragraph(bb, lead_face, { "Your most-read book" }, pad, y, lead_h, draw.INK, "center", W - 2 * pad)
-    y = y + lead_h + gap
-    cover.draw(ctx, book, floor((W - cw) / 2), y, cw, ch, { shadow = floor(8 * u) })
-    y = y + ch + gap
+    local ty = y + ch + floor(16 * S)
     for i, line in ipairs(title_lines) do
-        local tw = draw.width(title_face, line, -floor(0.02 * 42 * u))
-        draw.text(bb, title_face, line, floor((W - tw) / 2),
-            draw.baseline(title_face, y + (i - 1) * title_lh, title_lh), draw.INK, -floor(0.02 * 42 * u))
+        poster.text_at(bb, tface, line, ctx.W / 2, ty + floor(32 * S) + (i - 1) * floor(38 * S), draw.INK, "center", ttrack)
     end
-    y = y + #title_lines * title_lh + floor(4 * u)
     if book.author and book.author ~= "" then
-        local alines = draw.wrap(author_face, book.author, W - 2 * pad, 1)
-        draw.paragraph(bb, author_face, alines, pad, y, author_h, draw.gray(0x33), "center", W - 2 * pad)
+        local aface = fonts.face("serif_italic", 17 * S)
+        local a = draw.wrap(aface, book.author, area.w, 1)[1] or ""
+        poster.text_at(bb, aface, a, ctx.W / 2, ty + #title_lines * floor(38 * S) + floor(24 * S), m.soft, "center")
     end
 
-    local days = book.days or 1
-    local finished = is_finished(data, book)
-    blocks.strip(ctx, tops[2], {
-        { value = format.hm(book.seconds or 0), label = "time spent" },
-        { value = tostring(book.pages or 0), label = (book.pages == 1) and "page" or "pages" },
-        { value = tostring(days), label = finished and (days == 1 and "day to finish" or "days to finish")
-            or (days == 1 and "day of reading" or "days of reading") },
-    }, 30, "center")
-
+    strip(ctx, area, tops[2], strip_h, book)
     chrome.footer(ctx, screen.hint)
 end
 

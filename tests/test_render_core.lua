@@ -33,6 +33,12 @@ return function(t)
         t.eq(#lines, 2)
         t.eq(lines[1], "The Strange")
         t.ok(lines[2]:sub(-3) == "…" and measure(lines[2]) <= 12, "ellipsis fits: " .. lines[2])
+        -- 12 px minus the 3-byte ellipsis leaves 9: "Case of Dr" is 10, so one letter goes.
+        t.eq(lines[2], "Case of D…")
+        -- The last line keeps as many letters as fit, not just whole words.
+        t.eq(textwrap.wrap("The Brothers Karamazov", 18, measure, 1), { "The Brothers Ka…" })
+        -- 12 - 3 leaves 9 bytes: "Dracula, " fits, and the trailing ", " is dropped.
+        t.eq(textwrap.wrap("Dracula, or the Undead", 12, measure, 1), { "Dracula…" })
     end)
 
     t.test("dither: device tile has 40 to 50 percent ink", function()

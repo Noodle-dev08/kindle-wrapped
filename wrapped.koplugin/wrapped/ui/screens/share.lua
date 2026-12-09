@@ -1,7 +1,7 @@
 --[[--
-Screen 9, Share (SCREENS.md "9 Share", design/frames/09-share.png):
-a QR code for the phone page served by the Kindle, the credits, and two real
-buttons: "Save to Kindle" (PNG export) and "Done". UNTESTED ON DEVICE.
+Screen 9, Share: the thanks card in gray, on the mid-gray "hot" poster. A QR
+code for the phone page served by the Kindle, in a white ticket, the credits,
+and two real buttons: "Save to Kindle" (PNG export) and "Done".
 
 The server runs only while this screen is shown (enter/leave) and at most 5 minutes.
 --]]
@@ -10,6 +10,7 @@ local chrome = require("wrapped/ui/widgets/chrome")
 local draw = require("wrapped/ui/draw")
 local fonts = require("wrapped/ui/fonts")
 local json = require("wrapped/core/json")
+local poster = require("wrapped/ui/poster")
 
 local floor, max, min = math.floor, math.max, math.min
 
@@ -117,102 +118,130 @@ local function credits(ctx)
     return list
 end
 
+--- The thanks card's poster: big title, QR ticket, credits, two ticket buttons.
 function screen.paint(ctx)
-    local bb, u, pad, W = ctx.bb, ctx.u, ctx.pad, ctx.W
     local st = state(ctx)
-    chrome.header(ctx, "08 · Share", ctx.index .. " / " .. ctx.total)
-    local avail = W - 2 * pad
+    local area = poster.frame(ctx, "hot", "08 · Share", function(bb, S, m)
+        poster.halftone(bb, ctx.W - floor(200 * S), 0, floor(200 * S), floor(170 * S), floor(9 * S), m.dots, "tr")
+    end)
+    local bb, S, m = ctx.bb, area.S, area.m
+    local avail = area.w
 
-    local title_face = fonts.face("display", 44 * u)
-    local title_lh = floor(44 * 1.02 * u)
-    local title = ctx.export and "That was your year in books." or "Your Wrapped is ready."
-    local title_lines = draw.wrap(title_face, title, avail, 2, -floor(0.03 * 44 * u))
-    local sub_face = fonts.face("serif", 18 * u)
-    local sub_lh = floor(18 * 1.4 * u)
+    local words = ctx.export and { { "That was", false }, { "your year", false }, { "in books.", true } }
+        or { { "Your Wrapped", false }, { "is ready.", true } }
+    local sub_face = fonts.face("serif", 17 * S)
+    local sub_lh = floor(24 * S)
     local sub = ctx.export and "Made on a Kindle with Kindle Wrapped, from KOReader's own reading statistics."
-        or "Scan this with your phone to save your story cards to your camera roll."
+        or "Scan this with your phone to save your story and post cards."
     local sub_lines = draw.wrap(sub_face, sub, avail, 3)
-    local text_h = #title_lines * title_lh + floor(10 * u) + #sub_lines * sub_lh
 
-    local qr_inner, qr_pad, qr_border = floor(175 * u), floor(10 * u), floor(3 * u)
-    local qr_box = qr_inner + 2 * qr_pad + 2 * qr_border
-    local credit_h = floor(2 * u) + floor(12 * u) + floor(12 * 1.4 * u) + floor(16 * 1.3 * u)
-    local btn_h = floor(54 * u)
+    local lw = floor(2 * S)
+    local qr_inner, qr_pad = floor(117 * S), floor(8 * S)
+    local qr_box = qr_inner + 2 * qr_pad + 2 * lw
+    local lface, vface = fonts.face("sans", 12 * S), fonts.face("sans_bold", 16 * S)
+    local lh, vh = floor(12 * 1.4 * S), floor(16 * 1.3 * S)
+    local credit_h = max(1, floor(1.5 * S)) + floor(10 * S) + lh + vh
+    local btn_h = floor(40 * S)
+    local others = ctx.export and credit_h or (qr_box + credit_h + btn_h)
+    local n_gaps = ctx.export and 1 or 3
 
-    local blocks = ctx.export and { text_h, credit_h } or { text_h, qr_box, credit_h, btn_h }
-    local tops = chrome.stack(ctx, blocks)
-
-    local y = tops[1]
-    for i, line in ipairs(title_lines) do
-        draw.text(bb, title_face, line, pad, draw.baseline(title_face, y + (i - 1) * title_lh, title_lh),
-            draw.INK, -floor(0.03 * 44 * u))
+    -- Title size: as large as the width and the space left allow.
+    local size = (ctx.export and 74 or 60) * S
+    local widest = 0
+    for _, t in ipairs(words) do
+        widest = max(widest, draw.width(fonts.face("display", size), t[1], poster.track(size, -0.03)))
     end
-    draw.paragraph(bb, sub_face, sub_lines, pad, y + #title_lines * title_lh + floor(10 * u), sub_lh, draw.gray(0x33))
+    if widest > avail - floor(6 * S) then size = size * (avail - floor(6 * S)) / widest end
+    local text_rest = floor(14 * S) + #sub_lines * sub_lh
+    size = floor(min(size, (area.bottom - area.top - text_rest - others - n_gaps * floor(14 * S)) / (#words * 1.08)))
+    local title_h = floor(#words * size * 1.08)
+    local text_h = title_h + text_rest
+
+    local tops = poster.stack(area, ctx.export and { text_h, credit_h } or { text_h, qr_box, credit_h, btn_h })
+
+    -- Title: the last line italic with a white hard shadow, a star beside line 2.
+    local tr = poster.track(size, -0.03)
+    for i, t in ipairs(words) do
+        local base = tops[1] + floor(size * 0.82) + floor((i - 1) * size * 1.08)
+        local face = fonts.face(t[2] and "display_black_italic" or "display", size)
+        if t[2] then
+            poster.shadow_text(bb, face, t[1], area.x, base, draw.INK, draw.PAPER, floor(5 * S), tr)
+        else
+            draw.text(bb, face, t[1], area.x, base, draw.INK, tr)
+        end
+    end
+    local line2 = words[#words - 1][1]
+    local w2 = draw.width(fonts.face("display", size), line2, tr)
+    local room = avail - w2
+    if room > 40 * S then
+        local sx = area.x + w2 + floor(min(room / 2, 34 * S))
+        poster.star(bb, sx, tops[1] + floor(size * (#words - 1.55)), 3 * S, draw.PAPER, draw.INK)
+    end
+    poster.lines(bb, sub_face, sub_lines, area.x, tops[1] + title_h + floor(14 * S) + floor(17 * S), sub_lh, draw.INK)
 
     local credit_top = ctx.export and tops[2] or tops[3]
     if not ctx.export then
-        -- QR block (or a status box in its place) with a note beside it.
-        y = tops[2]
-        draw.outline(bb, pad, y, qr_box, qr_box, qr_border)
-        local inner_x, inner_y = pad + qr_border + qr_pad, y + qr_border + qr_pad
+        -- QR in a white ticket (its quiet zone), or a status box in its place, with a note beside it.
+        local y = tops[2]
+        poster.ticket(ctx, area.x, y, qr_box, qr_box, draw.PAPER, draw.INK, draw.INK)
+        local inner_x, inner_y = area.x + lw + qr_pad, y + lw + qr_pad
         local note
         if st.status == "on" and st.url and draw_qr(bb, st.url, inner_x, inner_y, qr_inner) then
             note = "Your phone must be on the same Wi-Fi as your Kindle. The code stops working when you leave this screen."
         else
             draw.dither(bb, inner_x, inner_y, qr_inner, qr_inner)
-            local label_face = fonts.face("sans_bold", 15 * u)
+            local label_face = fonts.face("sans_bold", 13 * S)
             local label = ({ offline = "Wi-Fi is off", stopped = "Sharing stopped", error = "Could not share" })[st.status]
                 or "Starting…"
-            local lw = draw.width(label_face, label)
-            local lh = floor(15 * 2 * u)
-            draw.rect(bb, inner_x + floor((qr_inner - lw) / 2) - floor(8 * u), inner_y + floor((qr_inner - lh) / 2),
-                lw + floor(16 * u), lh, draw.PAPER)
-            draw.text(bb, label_face, label, inner_x + floor((qr_inner - lw) / 2),
-                draw.baseline(label_face, inner_y + floor((qr_inner - lh) / 2), lh))
+            local w = draw.width(label_face, label)
+            local h = floor(26 * S)
+            local bx = inner_x + floor((qr_inner - w) / 2)
+            draw.rect(bb, bx - floor(8 * S), inner_y + floor((qr_inner - h) / 2), w + floor(16 * S), h, draw.PAPER)
+            draw.text(bb, label_face, label, bx, draw.baseline(label_face, inner_y + floor((qr_inner - h) / 2), h))
             note = ({
                 offline = "Tap the box to turn on Wi-Fi. Your phone must be on the same network.",
                 stopped = "Sharing stops after 5 minutes. Tap the box to start again.",
                 error = "Tap the box to try again. " .. (st.error or ""),
             })[st.status] or "Getting the code ready."
         end
-        st.qr_rect = { x = pad, y = y, w = qr_box, h = qr_box }
-        local note_face = fonts.face("sans", 13 * u)
-        local note_lh = floor(13 * 1.5 * u)
-        local nx = pad + qr_box + floor(22 * u)
-        local nw = min(W - pad - nx, floor(160 * u))
-        local lines = draw.wrap(note_face, note, nw, 7)
-        draw.paragraph(bb, note_face, lines, nx, y + floor((qr_box - #lines * note_lh) / 2), note_lh, draw.gray(0x33))
+        st.qr_rect = { x = area.x, y = y, w = qr_box, h = qr_box }
+        local note_face = fonts.face("sans", 12 * S)
+        local note_lh = floor(12 * 1.5 * S)
+        local nx = area.x + qr_box + floor(20 * S)
+        local nw = area.x + avail - nx
+        local lines = draw.wrap(note_face, note, nw, 8)
+        poster.lines(bb, note_face, lines, nx, y + floor((qr_box - #lines * note_lh) / 2) + floor(12 * S),
+            note_lh, draw.INK)
     end
 
-    -- Credits under a 2 px rule
-    y = credit_top
-    draw.rect(bb, pad, y, avail, floor(2 * u))
-    local lface, vface = fonts.face("sans", 12 * u), fonts.face("sans_bold", 16 * u)
-    local lh, vh = floor(12 * 1.4 * u), floor(16 * 1.3 * u)
-    local x = pad
+    -- Credits under a rule
+    local y = credit_top
+    draw.rect(bb, area.x, y, avail, max(1, floor(1.5 * S)), draw.INK)
+    local x = area.x
+    local cy = y + max(1, floor(1.5 * S)) + floor(10 * S)
     for _, c in ipairs(credits(ctx)) do
-        local cy = y + floor(2 * u) + floor(12 * u)
-        draw.text(bb, lface, c[1], x, draw.baseline(lface, cy, lh), draw.gray(0x33))
-        draw.text(bb, vface, c[2], x, draw.baseline(vface, cy + lh, vh))
-        x = x + max(draw.width(lface, c[1]), draw.width(vface, c[2])) + floor(28 * u)
+        draw.text(bb, lface, c[1], x, draw.baseline(lface, cy, lh), m.soft)
+        draw.text(bb, vface, c[2], x, draw.baseline(vface, cy + lh, vh), draw.INK)
+        x = x + max(draw.width(lface, c[1]), draw.width(vface, c[2])) + floor(20 * S)
     end
 
     if not ctx.export then
-        -- Two real buttons
+        -- Two real buttons, as tickets: "Save to Kindle" in ink, "Done" in white.
         y = tops[4]
-        local gap = floor(14 * u)
-        local bw = floor((avail - gap) / 2)
-        local face = fonts.face("sans_bold", 16 * u)
+        local gap = floor(14 * S)
+        local bw = floor((avail - gap - floor(4 * S)) / 2)
+        local face = fonts.face("sans_bold", 15 * S)
         local function button(bx, label, solid)
-            if solid then draw.rect(bb, bx, y, bw, btn_h) else draw.outline(bb, bx, y, bw, btn_h, floor(3 * u)) end
+            poster.ticket(ctx, bx, y, bw, btn_h - floor(4 * S), solid and draw.INK or draw.PAPER, draw.INK,
+                solid and draw.PAPER or draw.INK)
             local w = draw.width(face, label)
-            draw.text(bb, face, label, bx + floor((bw - w) / 2), draw.baseline(face, y, btn_h),
+            draw.text(bb, face, label, bx + floor((bw - w) / 2), draw.baseline(face, y, btn_h - floor(4 * S)),
                 solid and draw.PAPER or draw.INK)
         end
-        button(pad, "Save to Kindle", true)
-        button(pad + bw + gap, "Done", false)
-        st.save_rect = { x = pad, y = y, w = bw, h = btn_h }
-        st.done_rect = { x = pad + bw + gap, y = y, w = bw, h = btn_h }
+        button(area.x, "Save to Kindle", true)
+        button(area.x + bw + gap, "Done", false)
+        st.save_rect = { x = area.x, y = y, w = bw, h = btn_h }
+        st.done_rect = { x = area.x + bw + gap, y = y, w = bw, h = btn_h }
     end
 
     chrome.footer(ctx, screen.hint, false)
