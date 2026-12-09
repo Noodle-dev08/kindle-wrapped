@@ -121,6 +121,7 @@ LAN IP address: `require("ffi/netinfo")`, `NetInfo:new():retrieve()` lists the i
 | D25 | The story cards are posters with their own design language (moods, pixel stars, hard shadows), replacing the minimal mockup style. | The owner's feedback: the cards must look good enough to be shared. |
 | D27 | The e-ink screens follow the card posters in grayscale (`ui/poster.lua`): the card moods mapped to gray by luminance, the same motifs, card units (screen width / 360). Covers are not tilted. | The owner liked the cards' personality and wanted the Kindle to match. The Blitbuffer only rotates in 90 degree steps, so tilts would need a slow per-pixel rotation. |
 | D28 | The device has no demo mode: the menu offers only the years in the reader's own statistics. The synthetic year stays for tests, the preview tool and README pictures, on a computer. | The owner's call: people who install it should only ever see their own Wrapped, never made-up numbers. |
+| D29 | No "Save to Kindle" export: the Share screen has only "Done". | The recap can be reopened from Tools > Reading Wrapped at any time, so saved copies of the screens added nothing; the owner preferred a simpler last screen. |
 | D23 | The phone page and story cards use the owner's brand palette (charcoal, gray, Hot Pink; Card Pink covers), kept in one place at the top of `web/cards.js` and `web/style.css`. The e-ink screens stay grayscale. | Cards posted to Instagram should look like the rest of the owner's feed. |
 
 ## 3. Metric definitions (implemented in M1)

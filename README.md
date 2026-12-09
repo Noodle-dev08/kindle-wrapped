@@ -22,7 +22,7 @@ Everything runs on the device. No account and no cloud: your reading data never 
 6. **Top 5**: your five most-read books.
 7. **Authors**: your top author, and the runners-up.
 8. **Library**: a wall of every book you finished. It fits on one screen whether you finished 1 book or 500.
-9. **Share**: a QR code that opens a page on your phone with nine 1080x1920 story cards to save or share. "Save to Kindle" exports the e-ink screens as PNG files instead.
+9. **Share**: a QR code that opens a page on your phone with ten story or post cards to save and share.
 
 ## Install
 

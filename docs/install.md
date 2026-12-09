@@ -39,18 +39,17 @@ First open PowerShell **in the repo folder** (for example `cd D:\kindle-wrapped`
 
 ### Sharing to your phone
 1. Go to the last screen, **Share**. If Wi-Fi is off, KOReader asks to turn it on.
-2. Scan the QR code with your phone's camera. The page opens in the phone's browser and draws nine story cards.
-3. Choose **Stories** (9:16) or **Posts** (4:5). **Save all** on an iPhone shows every picture in one list: press and hold each one, then tap **Save to Photos**. On Android and computers it downloads the nine pictures (the browser may ask once to allow several downloads). An iPhone cannot save to Photos in one tap from this page: that needs a secure (https) page, and the Kindle serves plain http on your Wi-Fi.
+2. Scan the QR code with your phone's camera. The page opens in the phone's browser and draws ten cards.
+3. Choose **Stories** (9:16) or **Posts** (4:5). **Save all** on an iPhone shows every picture in one list: press and hold each one, then tap **Save to Photos**. On Android and computers it downloads all the pictures (the browser may ask once to allow several downloads). An iPhone cannot save to Photos in one tap from this page: that needs a secure (https) page, and the Kindle serves plain http on your Wi-Fi.
 4. Leaving the Share screen stops the server. It also stops by itself after 5 idle minutes, and the link stops working.
 
-**Save to Kindle** on the Share screen saves the nine e-ink screens as PNG files in `koreader/wrapped/exports/<year>/`.
+Your Wrapped stays in **Tools → Reading Wrapped**: open it again whenever you like.
 
 ## Where it keeps its files
 | Path | What |
 |---|---|
 | `koreader/plugins/wrapped.koplugin/` | the plugin |
 | `koreader/wrapped/cache/` | the computed result and cover thumbnails (safe to delete) |
-| `koreader/wrapped/exports/` | PNGs from "Save to Kindle" |
 
 Kindle Wrapped only reads your statistics and book files. It never changes them.
 
