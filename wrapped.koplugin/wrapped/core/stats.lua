@@ -111,8 +111,10 @@ local function niceness(name)
     return (name:find("%u") and name:find("%l")) and 2 or 1
 end
 
---- Top authors by reading time. Each co-author gets the book's full time.
---- Names are merged case- and whitespace-insensitively; the nicest spelling wins.
+--- Top authors by reading time, then by number of books. Each co-author gets the
+--- book's full time. Names are merged case- and whitespace-insensitively; the nicest
+--- spelling wins. books: list of { authors, seconds } (a finished book read outside
+--- KOReader comes with seconds = 0, so its author still counts, D22).
 function stats.top_authors(books, n, min_seconds)
     local by_key, list = {}, {}
     for _, b in ipairs(books) do
@@ -149,9 +151,30 @@ function stats.top_authors(books, n, min_seconds)
     end
     table.sort(out, function(x, y)
         if x.seconds ~= y.seconds then return x.seconds > y.seconds end
+        if x.books ~= y.books then return x.books > y.books end
         return x.name < y.name
     end)
     for i = #out, n + 1, -1 do out[i] = nil end
+    return out
+end
+
+--- The books whose authors count for the year: every book with enough reading
+--- time, plus every finished book not already among them, with whatever time
+--- KOReader recorded for it (often 0: read before statistics were on, D22).
+function stats.author_books(books, finished, min_seconds)
+    local out, counted, seconds = {}, {}, {}
+    for _, b in ipairs(books) do
+        if b.md5 then seconds[b.md5] = b.seconds end
+        if b.seconds >= min_seconds then
+            out[#out + 1] = b
+            if b.md5 then counted[b.md5] = true end
+        end
+    end
+    for _, f in ipairs(finished) do
+        if not (f.cover_key and counted[f.cover_key]) then
+            out[#out + 1] = { authors = f.authors, seconds = f.cover_key and seconds[f.cover_key] or 0 }
+        end
+    end
     return out
 end
 
@@ -227,7 +250,8 @@ function stats.finished_books(catalog, statuses, year)
     local out, in_catalog = {}, {}
     local function add(title, authors, md5, fd)
         if fd and fd:sub(1, 5) == prefix then
-            out[#out + 1] = { title = title, author = stats.author_line(authors), cover_key = md5, finished = fd }
+            out[#out + 1] = { title = title, author = stats.author_line(authors), authors = authors,
+                              cover_key = md5, finished = fd }
         end
     end
     for _, b in ipairs(catalog) do
@@ -300,7 +324,7 @@ function stats.build(raw, opts)
         sessions = { count = #session_seconds, median_seconds = stats.median(session_seconds),
                      longest_seconds = longest },
         top_books = stats.top_books(raw.books, cfg.top_n, cfg.min_book_seconds),
-        top_authors = stats.top_authors(raw.books, cfg.top_n, cfg.min_book_seconds),
+        top_authors = stats.top_authors(stats.author_books(raw.books, library, cfg.min_book_seconds), cfg.top_n, 0),
         library = library,
         archetype = archetype.evaluate({
             total_seconds = total, days_read = #read_days, days_in_window = days_in_window,

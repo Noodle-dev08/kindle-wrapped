@@ -27,6 +27,14 @@ end
 
 local function books_label(n) return format.plural(n or 0, "book") end
 
+-- Authors of books finished outside KOReader's statistics have no time (D22):
+-- they show their book count instead of "0m".
+local function timed(a) return (a.seconds or 0) >= 60 end
+function screen.hero_line(a)
+    if not timed(a) then return books_label(a.books) .. " finished" end
+    return format.hm(a.seconds) .. " across " .. books_label(a.books)
+end
+
 function screen.paint(ctx)
     local bb, u, pad, W = ctx.bb, ctx.u, ctx.pad, ctx.W
     local authors = ctx.data.top_authors or {}
@@ -88,7 +96,7 @@ function screen.paint(ctx)
             draw.INK, -floor(0.02 * 40 * u))
     end
     ty = ty + #name_lines * name_lh + floor(6 * u)
-    draw.text(bb, sub_face, format.hm(hero.seconds or 0) .. " across " .. books_label(hero.books),
+    draw.text(bb, sub_face, screen.hero_line(hero),
         text_x, draw.baseline(sub_face, ty, sub_h), draw.gray(0x33))
 
     -- Ranks 2..5: bars relative to the top author, at most 230 mockup px.
@@ -109,15 +117,20 @@ function screen.paint(ctx)
             local by = y + floor((row_h - block) / 2)
             local name = draw.wrap(rname_face, a.name or "", nw, 1)[1] or ""
             draw.text(bb, rname_face, name, nx, draw.baseline(rname_face, by, rname_h))
-            local bw = max(floor(4 * u), floor((a.seconds or 0) / top_s * math.min(230 * u, nw)))
-            draw.rect(bb, nx, by + rname_h + floor(6 * u), bw, bar_h)
-
-            local t = format.hm(a.seconds or 0)
-            local bl = books_label(a.books)
-            local rb = y + floor((row_h - time_h - books_h) / 2)
-            draw.text(bb, time_face, t, W - pad - draw.width(time_face, t), draw.baseline(time_face, rb, time_h))
-            draw.text(bb, books_face, bl, W - pad - draw.width(books_face, bl),
-                draw.baseline(books_face, rb + time_h, books_h), draw.gray(0x33))
+            if timed(a) then
+                local bw = max(floor(4 * u), floor(a.seconds / top_s * math.min(230 * u, nw)))
+                draw.rect(bb, nx, by + rname_h + floor(6 * u), bw, bar_h)
+                local t = format.hm(a.seconds)
+                local bl = books_label(a.books)
+                local rb = y + floor((row_h - time_h - books_h) / 2)
+                draw.text(bb, time_face, t, W - pad - draw.width(time_face, t), draw.baseline(time_face, rb, time_h))
+                draw.text(bb, books_face, bl, W - pad - draw.width(books_face, bl),
+                    draw.baseline(books_face, rb + time_h, books_h), draw.gray(0x33))
+            else
+                local bl = books_label(a.books)
+                draw.text(bb, books_face, bl, W - pad - draw.width(books_face, bl),
+                    draw.baseline(books_face, y + floor((row_h - books_h) / 2), books_h), draw.gray(0x33))
+            end
             y = y + row_h
         end
     end

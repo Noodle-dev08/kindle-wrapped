@@ -83,6 +83,27 @@ return function(t)
         t.eq(#stats.top_authors(books, 2, 300), 2)
     end)
 
+    t.test("author_books: finished books add their authors, timed or not", function()
+        local books = {
+            { md5 = "a", authors = "Mary Shelley", seconds = 900 },
+            { md5 = "b", authors = "Bram Stoker", seconds = 100 },    -- short, but finished
+            { md5 = "c", authors = "Jane Austen", seconds = 50 },     -- short, not finished
+        }
+        local finished = {
+            { cover_key = "a", authors = "Mary Shelley" },           -- already counted
+            { cover_key = "b", authors = "Bram Stoker" },
+            { cover_key = "z", authors = "Kate Chopin" },            -- read outside KOReader
+            { cover_key = "y", authors = "George Eliot" },
+            { cover_key = "x", authors = "Kate Chopin" },
+        }
+        t.eq(stats.top_authors(stats.author_books(books, finished, 300), 5, 0), {
+            { name = "Mary Shelley", seconds = 900, books = 1 },
+            { name = "Bram Stoker", seconds = 100, books = 1 },
+            { name = "Kate Chopin", seconds = 0, books = 2 },        -- more books ranks first
+            { name = "George Eliot", seconds = 0, books = 1 },
+        })
+    end)
+
     t.test("top_books: minimum time, ordering, days to finish", function()
         local books = {
             { title = "B", authors = "X", md5 = "b", seconds = 900, pages = 10, first_date = "2026-01-30", last_date = "2026-02-02" },
@@ -202,7 +223,9 @@ return function(t)
         t.eq(#w.top_books, 1, "only Frankenstein has 5+ minutes")
         t.eq(w.top_books[1].title, "Frankenstein")
         t.eq(w.top_books[1].days, 3)
-        t.eq(w.top_authors, { { name = "Mary Shelley", seconds = 390, books = 1 } })
+        -- Dracula is under 5 minutes but finished, so Bram Stoker still counts, with its 60 s.
+        t.eq(w.top_authors, { { name = "Mary Shelley", seconds = 390, books = 1 },
+                              { name = "Bram Stoker", seconds = 60, books = 1 } })
         t.eq(#w.library, 2)
         t.eq(w.library[1].finished, "2026-03-03")
         t.eq(w.library[2].finished, "2026-03-10")

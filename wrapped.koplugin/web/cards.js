@@ -11,7 +11,10 @@
   'use strict';
 
   var W = 1080, H = 1920, S = 3;
-  var BG = '#1B1A17', CREAM = '#F4EFE6', MUTED = '#CFC9BD', ORANGE = '#F26B3A';
+  // Brand palette (owner's style guide): charcoal, gray and pink. Hot Pink is the
+  // accent; Card Pink + Ink are the typographic covers.
+  var BG = '#1E1E1E', PAPER = '#FFF6FA', MUTED = '#B4B4B4', PINK = '#FF5CAD';
+  var CARD = '#FAC0DA', INK = '#111111';
   var PAD_X = 28 * S, PAD_Y = 30 * S;
   var SERIF = '"Literata", Georgia, serif';
   var DISPLAY = '"Literata Display", "Literata", Georgia, serif';
@@ -121,8 +124,8 @@
   }
 
   // The typographic cover, same design as the e-ink one (ui/widgets/cover.lua):
-  // a cream sheet in a double frame, author in spaced caps, the title in italic,
-  // and a dinkus (rule, diamond, rule) in the accent color. Medium sizes keep the
+  // a Card Pink sheet in a double frame, author in spaced caps, the title in italic,
+  // and a dinkus (rule, diamond, rule) in ink. Medium sizes keep the
   // title; small ones show the title's first letter.
   function diamond(ctx, cx, cy, r, color) {
     ctx.fillStyle = color;
@@ -133,10 +136,10 @@
   function dinkus(ctx, cx, cy, width, r, line) {
     var arm = (width - 2 * r) / 2 - r;
     if (arm > 2) {
-      rect(ctx, cx - 2 * r - arm, cy - line / 2, arm, line, 'rgba(27,26,23,0.55)');
-      rect(ctx, cx + 2 * r, cy - line / 2, arm, line, 'rgba(27,26,23,0.55)');
+      rect(ctx, cx - 2 * r - arm, cy - line / 2, arm, line, 'rgba(17,17,17,0.55)');
+      rect(ctx, cx + 2 * r, cy - line / 2, arm, line, 'rgba(17,17,17,0.55)');
     }
-    diamond(ctx, cx, cy, r, ORANGE);
+    diamond(ctx, cx, cy, r, INK);
   }
   function initial(title) {
     var t = String(title || '').trim();
@@ -155,31 +158,31 @@
     }
   }
   function typoCover(ctx, book, x, y, w, h) {
-    rect(ctx, x, y, w, h, CREAM);
+    rect(ctx, x, y, w, h, CARD);
     var title = String(book.title || '') || 'Untitled';
     ctx.textAlign = 'left';
     if (w < 150) {
       // Small: the first letter, a diamond near the bottom.
       setFont(ctx, DISPLAY, w * 0.62, 800, 'italic');
       var letter = initial(title);
-      ctx.fillStyle = BG;
+      ctx.fillStyle = INK;
       ctx.fillText(letter, x + (w - ctx.measureText(letter).width) / 2, y + h * 0.58);
-      diamond(ctx, x + w / 2, y + h * 0.82, Math.max(2, w * 0.06), ORANGE);
+      diamond(ctx, x + w / 2, y + h * 0.82, Math.max(2, w * 0.06), INK);
       return;
     }
     var k = w / 210, inset = 12 * k, line = Math.max(2, 2 * k);
-    ctx.strokeStyle = BG;
+    ctx.strokeStyle = INK;
     ctx.lineWidth = line;
     ctx.strokeRect(x + inset + line / 2, y + inset + line / 2, w - 2 * inset - line, h - 2 * inset - line);
     var gap = inset + line + Math.max(3, 4 * k);
     ctx.lineWidth = Math.max(1, k);
-    ctx.strokeStyle = 'rgba(27,26,23,0.5)';
+    ctx.strokeStyle = 'rgba(17,17,17,0.5)';
     ctx.strokeRect(x + gap, y + gap, w - 2 * gap, h - 2 * gap);
     var ix = x + gap, iw = w - 2 * gap, ih = h - 2 * gap, iy = y + gap, textW = iw - 24 * k;
     var large = w >= 260;
     if (large && book.author) {
       setFont(ctx, SANS, Math.max(12, 10 * k), 700);
-      ctx.fillStyle = 'rgba(27,26,23,0.75)';
+      ctx.fillStyle = 'rgba(17,17,17,0.75)';
       var a = wrap(ctx, String(book.author).toUpperCase(), textW, 1, 0.22)[0] || '';
       spaced(ctx, a, x + w / 2, iy + 20 * k + 10 * k, 0.22, 'center');
     }
@@ -188,7 +191,7 @@
     var lh = size * 1.12, r = Math.max(4, 5 * k), space = 16 * k;
     var block = lines.length * lh + space + 2 * r;
     var ty = iy + (ih - block) / 2;
-    ctx.fillStyle = BG;
+    ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     lines.forEach(function (l, i) { ctx.fillText(l, x + w / 2, ty + size * 0.9 + i * lh); });
     ctx.textAlign = 'left';
@@ -223,22 +226,22 @@
     rect(ctx, 0, 0, W, H, BG);
     ctx.textBaseline = 'alphabetic';
     setFont(ctx, SANS, 11 * S, 700);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     var top = PAD_Y + 11 * S;
     spaced(ctx, 'KINDLE WRAPPED', PAD_X, top, 0.22);
-    ctx.fillStyle = ORANGE;
+    ctx.fillStyle = PINK;
     spaced(ctx, String(data.year || ''), W - PAD_X, top, 0.22, 'right');
 
     var b = data.branding || {};
     var baseline = H - PAD_Y - 2 * S;
     var ruleY = baseline - 17 * S - 14 * S;
-    rect(ctx, PAD_X, ruleY, W - 2 * PAD_X, 2 * S, CREAM);
+    rect(ctx, PAD_X, ruleY, W - 2 * PAD_X, 2 * S, PAPER);
     if (b.instagram) {
       setFont(ctx, SANS, 13 * S, 700);
       ctx.fillStyle = MUTED;
       ctx.fillText('Find me on Instagram', PAD_X, baseline);
       setFont(ctx, SANS, 17 * S, 700);
-      ctx.fillStyle = ORANGE;
+      ctx.fillStyle = PINK;
       spaced(ctx, '@' + b.instagram, W - PAD_X, baseline, 0, 'right');
     } else if (b.github) {
       setFont(ctx, SANS, 13 * S, 700);
@@ -263,17 +266,17 @@
 
   function lead(ctx, text, x, y) {
     setFont(ctx, SERIF, 22 * S, 400);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     ctx.fillText(text, x, y + 22 * S);
   }
 
   function statRow(ctx, y, cells) {
-    rect(ctx, PAD_X, y, W - 2 * PAD_X, 2 * S, CREAM);
+    rect(ctx, PAD_X, y, W - 2 * PAD_X, 2 * S, PAPER);
     var colW = (W - 2 * PAD_X - 20 * S) / cells.length;
     for (var i = 0; i < cells.length; i++) {
       var x = PAD_X + i * (colW + 10 * S);
       var size = fit(ctx, cells[i][0], DISPLAY, 30 * S, 900, 'normal', colW, 0, 14 * S);
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       ctx.fillText(cells[i][0], x, y + 14 * S + 30 * S);
       setFont(ctx, SANS, 12 * S, 500);
       ctx.fillStyle = MUTED;
@@ -285,11 +288,11 @@
 
   function bigNumber(ctx, value, unit, x, y, size, color) {
     size = fit(ctx, String(value), DISPLAY, size, 900, 'normal', W - 2 * PAD_X, -0.05, 60 * S);
-    ctx.fillStyle = color || ORANGE;
+    ctx.fillStyle = color || PINK;
     spaced(ctx, String(value), x - size * 0.02, y + size * 0.82, -0.05);
     if (unit) {
       setFont(ctx, DISPLAY, 30 * S, 800, 'italic');
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       ctx.fillText(unit, x, y + size * 0.95 + 30 * S);
     }
     return size * 0.95 + (unit ? 38 * S : 0);
@@ -322,7 +325,7 @@
       ctx.fillStyle = MUTED;
       spaced(ctx, 'MOST READ', PAD_X + 60 * S, y + 26 * S, 0.18);
       setFont(ctx, SERIF, 22 * S, 800);
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       ctx.fillText(wrap(ctx, top.title, W - 2 * PAD_X - 60 * S, 1)[0] || '', PAD_X + 60 * S, y + 54 * S);
     }
   } });
@@ -341,7 +344,7 @@
     var bw = 18 * S, step = (W - 2 * PAD_X - bw) / 11, y = tops[1], area_h = 170 * S;
     for (var m = 0; m < 12; m++) {
       var v = monthly[m] || 0, h = max > 0 && v > 0 ? Math.max(3 * S, Math.round(v / max * area_h)) : 0;
-      rect(ctx, PAD_X + m * step, y + area_h - h, bw, h, m === topI ? ORANGE : CREAM);
+      rect(ctx, PAD_X + m * step, y + area_h - h, bw, h, m === topI ? PINK : PAPER);
       setFont(ctx, SANS, 12 * S, 700);
       ctx.fillStyle = MUTED;
       ctx.textAlign = 'center';
@@ -350,7 +353,7 @@
     }
     if (max > 0) {
       setFont(ctx, SERIF, 17 * S, 400);
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       var secs = monthly[topI];
       var amount = secs >= 3600 ? plural(wholeHours(secs), 'hour') : plural(Math.floor(secs / 60), 'minute');
       ctx.fillText(MONTHS[topI] + ' was my biggest month: ' + amount + '.', PAD_X, y + area_h + 54 * S);
@@ -373,15 +376,15 @@
     var y = tops[0];
     ctx.textAlign = 'center';
     setFont(ctx, SERIF, 22 * S, 400);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     ctx.fillText('My most-read book', W / 2, y + 22 * S);
     y += 42 * S;
     var x = (W - cw) / 2;
-    rect(ctx, x + 8 * S, y + 8 * S, cw, ch, ORANGE);   // the hard offset shadow, in accent
+    rect(ctx, x + 8 * S, y + 8 * S, cw, ch, PINK);   // the hard offset shadow, in accent
     cover(ctx, b, img(b), x, y, cw, ch);
     y += ch + 26 * S;
     setFont(ctx, DISPLAY, 34 * S, 900);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     ctx.textAlign = 'left';
     for (var i = 0; i < titleLines.length; i++) spaced(ctx, titleLines[i], W / 2, y + 30 * S + i * 36 * S, -0.02, 'center');
     y += titleLines.length * 36 * S;
@@ -438,7 +441,7 @@
         lvl = Math.ceil(lo * 4 / secs.length);
       }
       ctx.globalAlpha = alphas[lvl];
-      rect(ctx, x0 + col * (cell + gap), y0 + row * (cell + gap), cell, cell, inStreak[date] ? ORANGE : CREAM);
+      rect(ctx, x0 + col * (cell + gap), y0 + row * (cell + gap), cell, cell, inStreak[date] ? PINK : PAPER);
     }
     ctx.globalAlpha = 1;
   }
@@ -459,11 +462,11 @@
     lead(ctx, a.key === 'getting_started' ? 'So far, I am' : 'Turns out I am a', PAD_X, tops[0]);
     var y = tops[0] + 34 * S;
     setFont(ctx, DISPLAY, size, 900, 'italic');
-    ctx.fillStyle = ORANGE;
+    ctx.fillStyle = PINK;
     for (var i = 0; i < nameLines.length; i++) spaced(ctx, nameLines[i], PAD_X, y + size * 0.85 + i * size, -0.03);
     y += nameLines.length * size + 16 * S;
     setFont(ctx, SERIF, 19 * S, 400);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     for (var j = 0; j < body.length; j++) ctx.fillText(body[j], PAD_X, y + 20 * S + j * 27 * S);
     y += body.length * 27 * S;
     if (a.runner_up) {
@@ -475,9 +478,9 @@
     var bw = 26, step = (W - 2 * PAD_X - bw) / 23, base = tops[1] + 150 * S;
     for (var hh = 0; hh < 24; hh++) {
       var v = hourly[hh] || 0, bh = max > 0 && v > 0 ? Math.max(2 * S, Math.round(v / max * 146 * S)) : 0;
-      rect(ctx, PAD_X + hh * step, base - bh, bw, bh, hh === d.peak_hour ? ORANGE : CREAM);
+      rect(ctx, PAD_X + hh * step, base - bh, bw, bh, hh === d.peak_hour ? PINK : PAPER);
     }
-    rect(ctx, PAD_X, base, W - 2 * PAD_X, 2 * S, CREAM);
+    rect(ctx, PAD_X, base, W - 2 * PAD_X, 2 * S, PAPER);
     setFont(ctx, SANS, 12 * S, 700);
     ctx.fillStyle = MUTED;
     [[0, 'left'], [6, 'center'], [12, 'center'], [18, 'center'], [23, 'right']].forEach(function (p) {
@@ -501,12 +504,12 @@
     var listH = books.length * rowH + (books.length - 1) * rule;
     var top = stack(area, [headH + headGap + listH])[0];
     setFont(ctx, DISPLAY, 40 * S, 900);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     spaced(ctx, books.length === 1 ? 'My top book' : 'My top ' + books.length, PAD_X, top + 36 * S, -0.02);
     var y = top + headH + headGap, max = Math.max(1, books[0].seconds || 1);
     books.forEach(function (b, i) {
       setFont(ctx, DISPLAY, 34 * S, 900);
-      ctx.fillStyle = ORANGE;
+      ctx.fillStyle = PINK;
       ctx.fillText(String(i + 1), PAD_X, y + rowH / 2 + 12 * S);
       var cx = PAD_X + 34 * S, cw = 46 * S, ch = 66 * S;
       cover(ctx, b, img(b), cx, y + (rowH - ch) / 2, cw, ch);
@@ -518,20 +521,20 @@
       // The text block (title, author, bar) is centred in the row.
       var blockH = title.length * 23 * S + 22 * S + 12 * S;
       var ty = y + (rowH - blockH) / 2 + 17 * S;
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       title.forEach(function (l, k) { ctx.fillText(l, tx, ty + k * 23 * S); });
       ty += (title.length - 1) * 23 * S;
       setFont(ctx, SERIF, 14 * S, 400, 'italic');
       ctx.fillStyle = MUTED;
       ctx.fillText(wrap(ctx, b.author || '', tw, 1)[0] || '', tx, ty + 22 * S);
-      rect(ctx, tx, ty + 32 * S, Math.max(4 * S, (b.seconds || 0) / max * Math.min(tw, 190 * S)), 6 * S, CREAM);
+      rect(ctx, tx, ty + 32 * S, Math.max(4 * S, (b.seconds || 0) / max * Math.min(tw, 190 * S)), 6 * S, PAPER);
       setFont(ctx, SANS, 15 * S, 700);
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       ctx.textAlign = 'right';
       ctx.fillText(time, W - PAD_X, y + rowH / 2 + 6 * S);
       ctx.textAlign = 'left';
       y += rowH;
-      if (i < books.length - 1) { rect(ctx, PAD_X, y, W - 2 * PAD_X, rule, 'rgba(244,239,230,0.35)'); y += rule; }
+      if (i < books.length - 1) { rect(ctx, PAD_X, y, W - 2 * PAD_X, rule, 'rgba(255,246,250,0.35)'); y += rule; }
     });
   } });
 
@@ -546,7 +549,7 @@
     var tops = stack(area, rest.length ? [heroH, rest.length * rowH] : [heroH]);
     lead(ctx, 'My top author', PAD_X, tops[0]);
     var cy = tops[0] + 42 * S + 48 * S, r = 48 * S;
-    ctx.fillStyle = ORANGE;
+    ctx.fillStyle = PINK;
     ctx.beginPath(); ctx.arc(PAD_X + r, cy, r, 0, 7); ctx.fill();
     ctx.strokeStyle = BG; ctx.lineWidth = 2 * S;
     ctx.beginPath(); ctx.arc(PAD_X + r, cy, r - 5 * S, 0, 7); ctx.stroke();
@@ -559,30 +562,39 @@
     ctx.textAlign = 'left';
     var y = tops[0] + 42 * S + 96 * S + 20 * S;
     var size = fit(ctx, hero.name || '', DISPLAY, 46 * S, 900, 'normal', W - 2 * PAD_X, -0.02, 28 * S);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     spaced(ctx, wrap(ctx, hero.name || '', W - 2 * PAD_X, 1, -0.02)[0] || '', PAD_X, y + size * 0.85, -0.02);
     setFont(ctx, SERIF, 18 * S, 400);
     ctx.fillStyle = MUTED;
-    ctx.fillText(hm(hero.seconds) + ' across ' + plural(hero.books || 0, 'book'), PAD_X, y + size + 30 * S);
+    // Authors of books finished outside KOReader's statistics have no time (D22).
+    var timed = function (a) { return (a.seconds || 0) >= 60; };
+    ctx.fillText(timed(hero) ? hm(hero.seconds) + ' across ' + plural(hero.books || 0, 'book')
+                             : plural(hero.books || 0, 'book') + ' finished', PAD_X, y + size + 30 * S);
     if (!rest.length) return;
     y = tops[1];
     var max = Math.max(1, hero.seconds || 1);
     rest.forEach(function (a, i) {
-      rect(ctx, PAD_X, y, W - 2 * PAD_X, 2 * S, 'rgba(244,239,230,0.35)');
+      rect(ctx, PAD_X, y, W - 2 * PAD_X, 2 * S, 'rgba(255,246,250,0.35)');
       setFont(ctx, DISPLAY, 26 * S, 900);
-      ctx.fillStyle = ORANGE;
+      ctx.fillStyle = PINK;
       ctx.fillText(String(i + 2), PAD_X, y + 38 * S);
       var nx = PAD_X + 34 * S, nw = W - PAD_X - 100 * S - nx;
       setFont(ctx, SERIF, 19 * S, 800);
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = PAPER;
       ctx.fillText(wrap(ctx, a.name || '', nw, 1)[0] || '', nx, y + 30 * S);
-      rect(ctx, nx, y + 40 * S, Math.max(4 * S, (a.seconds || 0) / max * Math.min(nw, 230 * S)), 6 * S, CREAM);
-      setFont(ctx, SANS, 15 * S, 700);
       ctx.textAlign = 'right';
-      ctx.fillText(hm(a.seconds), W - PAD_X, y + 28 * S);
-      setFont(ctx, SANS, 12 * S, 500);
-      ctx.fillStyle = MUTED;
-      ctx.fillText(plural(a.books || 0, 'book'), W - PAD_X, y + 46 * S);
+      if (timed(a)) {
+        rect(ctx, nx, y + 40 * S, Math.max(4 * S, a.seconds / max * Math.min(nw, 230 * S)), 6 * S, PAPER);
+        setFont(ctx, SANS, 15 * S, 700);
+        ctx.fillText(hm(a.seconds), W - PAD_X, y + 28 * S);
+        setFont(ctx, SANS, 12 * S, 500);
+        ctx.fillStyle = MUTED;
+        ctx.fillText(plural(a.books || 0, 'book'), W - PAD_X, y + 46 * S);
+      } else {
+        setFont(ctx, SANS, 12 * S, 500);
+        ctx.fillStyle = MUTED;
+        ctx.fillText(plural(a.books || 0, 'book'), W - PAD_X, y + 36 * S);
+      }
       ctx.textAlign = 'left';
       y += rowH;
     });
@@ -594,7 +606,7 @@
     var books = arr(d.library);
     lead(ctx, 'Every book I finished', PAD_X, area.top);
     setFont(ctx, DISPLAY, 44 * S, 900);
-    ctx.fillStyle = ORANGE;
+    ctx.fillStyle = PINK;
     spaced(ctx, plural(books.length, 'book'), PAD_X, area.top + 22 * S + 48 * S, -0.02);
     var wallTop = area.top + 22 * S + 70 * S;
     if (!books.length) {
@@ -619,18 +631,18 @@
     var ctaH = 2 * S + 20 * S + 30 * S + 24 * S + 28 * S;
     var tops = stack(area, [textH, ctaH]);
     setFont(ctx, DISPLAY, 64 * S, 900);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     title.forEach(function (l, i) { spaced(ctx, l, PAD_X, tops[0] + 56 * S + i * 64 * S, -0.03); });
     setFont(ctx, SERIF, 19 * S, 400);
     ctx.fillStyle = MUTED;
     body.forEach(function (l, i) { ctx.fillText(l, PAD_X, tops[0] + title.length * 64 * S + 24 * S + 20 * S + i * 28 * S); });
     var y = tops[1];
-    rect(ctx, PAD_X, y, W - 2 * PAD_X, 2 * S, ORANGE);
+    rect(ctx, PAD_X, y, W - 2 * PAD_X, 2 * S, PINK);
     setFont(ctx, SANS, 22 * S, 700);
-    ctx.fillStyle = ORANGE;
+    ctx.fillStyle = PINK;
     ctx.fillText('Get it for your Kindle →', PAD_X, y + 20 * S + 24 * S);
     setFont(ctx, SANS, 15 * S, 500);
-    ctx.fillStyle = CREAM;
+    ctx.fillStyle = PAPER;
     var url = String(b.project_url || (b.github ? 'https://github.com/' + b.github : '')).replace(/^https?:\/\//, '');
     ctx.fillText(url, PAD_X, y + 20 * S + 30 * S + 26 * S);
     if (b.display_name) {
