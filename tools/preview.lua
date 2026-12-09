@@ -2,7 +2,9 @@
 Off-device preview: renders the nine e-ink screens to PNG files using KOReader's
 own Blitbuffer and FreeType code, so layouts can be checked without a Kindle.
 
-  luajit tools/preview.lua <koreader-source-dir> [out-dir] [real|demo|sparse|empty]
+  luajit tools/preview.lua <koreader-source-dir> [out-dir] [real|demo|sparse|empty] [export]
+
+With "export", screens are drawn the way "Save to Kindle" draws them (no QR, no buttons).
 
 Needs a KOReader source checkout (for base/ffi/blitbuffer.lua, freetype.lua and
 frontend/ui/rendertext.lua) and libfreetype + libz (WSL Ubuntu has both). Device
@@ -16,6 +18,7 @@ local ffi = require("ffi")
 local KO = assert(arg[1], "usage: luajit tools/preview.lua <koreader-source-dir> [out-dir] [mode]")
 local OUT = arg[2] or "tmp/preview"
 local MODE = arg[3] or "demo"
+local EXPORT = arg[4] == "export"
 local ROOT = (arg[0]:match("^(.*)/tools/preview%.lua$")) or "."
 local W, H = 1072, 1448
 
@@ -176,7 +179,7 @@ for i, name in ipairs(SCREENS) do
     local ctx = {
         bb = bb, W = W, H = H, u = W / 536, pad = math.floor(40 * W / 536),
         data = data, branding = branding, covers = covers, index = i, total = #SCREENS,
-        device_label = "Paperwhite", state = state, plugin_path = ROOT .. "/wrapped.koplugin",
+        device_label = "Paperwhite", state = state, plugin_path = ROOT .. "/wrapped.koplugin", export = EXPORT,
     }
     local t0 = os.clock()
     local ok, err = pcall(screen.paint, ctx)

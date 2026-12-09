@@ -247,17 +247,48 @@ function screen.paint(ctx)
     chrome.footer(ctx, screen.hint, false)
 end
 
+--- "Save to Kindle". Drawing nine screens and writing nine PNGs takes several seconds
+--- on the device, with the screen frozen: say so first, then show the result until it
+--- is tapped away (a 3 second toast was easy to miss).
+function screen.save(ctx)
+    local st = state(ctx)
+    if st.saving then return end
+    st.saving = true
+    local UIManager = require("ui/uimanager")
+    local InfoMessage = require("ui/widget/infomessage")
+    local viewer = ctx.viewer
+    local msg = InfoMessage:new{ text = "Saving your Wrapped as pictures on this Kindle…\nThis takes a few seconds." }
+    UIManager:show(msg)
+    UIManager:forceRePaint()
+    UIManager:nextTick(function()
+        local ok, dir, n = pcall(require("wrapped/ui/export").run, viewer)
+        UIManager:close(msg)
+        st.saving = false
+        local text
+        if ok and dir and n > 0 then
+            text = screen.saved_message(dir, n)
+        else
+            text = "Could not save the pictures.\n\n" .. tostring(ok and (n == 0 and "No screen could be drawn." or n) or dir)
+        end
+        UIManager:show(InfoMessage:new{ text = text })
+        -- Taps made while saving arrive now: do not let them turn the page or close.
+        if viewer and not viewer.closed then viewer:blockInput(0.6) end
+    end)
+end
+
+--- "Saved 9 pictures to koreader/wrapped/exports/2026. ..." (the path from the KOReader folder,
+--- which is what people see when the Kindle is plugged into a computer).
+function screen.saved_message(dir, n)
+    local shown = dir:match("(koreader/.*)$") or dir
+    return string.format("Saved %d pictures to\n%s\n\nConnect your Kindle to a computer to copy them.", n, shown)
+end
+
 local function inside(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
 
 function screen.tap(ctx, x, y)
     local st = state(ctx)
     if inside(st.save_rect, x, y) then
-        local ok, dir, n = pcall(require("wrapped/ui/export").run, ctx.viewer)
-        if ok and dir then
-            ctx.viewer:toast(string.format("Saved %d screens to %s", n, dir))
-        else
-            ctx.viewer:toast("Could not save: " .. tostring(ok and n or dir))
-        end
+        screen.save(ctx)
         return true
     end
     if inside(st.done_rect, x, y) then
