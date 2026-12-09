@@ -54,6 +54,8 @@ statistics.sqlite3 ──SQL aggregation──▶ core/stats ──▶ cached re
 
 The full design notes, KOReader source references and every decision with its reason are in [docs/how-it-works.md](docs/how-it-works.md).
 
+New to the code? [docs/tour.md](docs/tour.md) is a beginner-friendly tour: what every folder does, and how one statistic travels from the Kindle to a story card.
+
 ## Develop
 
 The tests and tools need [LuaJIT](https://luajit.org) (on Windows, inside WSL Ubuntu) and `libsqlite3`.
