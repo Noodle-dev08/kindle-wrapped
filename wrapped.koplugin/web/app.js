@@ -4,8 +4,10 @@
  * Flow: read the token from the URL, load fonts, fetch wrapped.json and the
  * real covers, draw the nine cards (cards.js), offer save and share.
  * Plain http on a LAN is not a "secure context", so the Web Share API with files
- * is often missing: the share button only shows when it really works, and
- * saving by download or long-press always works.
+ * is missing on phones. "Save all" therefore downloads ONE zip file (one
+ * approval instead of nine); where the share sheet does exist it is used instead
+ * (iPhone: "Save 9 Images"). Instagram has no web upload, so its button just
+ * opens the app's story camera, where the saved cards can be picked.
  */
 (function () {
   'use strict';
@@ -120,6 +122,9 @@
   }
 
   // ------------------------------------------------------------- viewer
+  // For tests in the browser console.
+  window.__wrappedZip = function (files) { return zip(files, new Date(2026, 0, 1)); };
+
   function openViewer(i) {
     current = i;
     $('big').src = cards[i].url;
@@ -139,35 +144,106 @@
     if (e.key === 'ArrowRight') step(1);
   });
 
-  // ------------------------------------------------------------- actions
-  function saveAll() {
-    var i = 0;
-    (function one() {
-      if (i >= cards.length) return;
-      var a = document.createElement('a');
-      a.href = cards[i].url;
-      a.download = fileName(i);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      i++;
-      setTimeout(one, 600);   // browsers drop rapid-fire downloads
-    })();
+  // ------------------------------------------------------------- zip
+  // A minimal "stored" (uncompressed) zip: PNGs are already compressed.
+  var CRC_TABLE = (function () {
+    var t = [];
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  // files: [{ name, bytes: Uint8Array }] -> Blob (application/zip)
+  function zip(files, when) {
+    when = when || new Date();
+    var time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+    var date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+    var parts = [], central = [], offset = 0;
+    function header(size) { var v = new DataView(new ArrayBuffer(size)); return v; }
+    files.forEach(function (f) {
+      var name = new TextEncoder().encode(f.name), crc = crc32(f.bytes), n = f.bytes.length;
+      var h = header(30);
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+      h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true);
+      h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      var c = header(46);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+      c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, time, true);
+      c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, n, true);
+      c.setUint32(24, n, true); c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+      parts.push(h.buffer, name, f.bytes);
+      central.push(c.buffer, name);
+      offset += 30 + name.length + n;
+    });
+    var size = central.reduce(function (s, p) { return s + p.byteLength; }, 0);
+    var e = header(22);
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, size, true); e.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [e.buffer]), { type: 'application/zip' });
   }
 
+  // ------------------------------------------------------------- actions
   function shareFiles() {
     return cards.map(function (c, i) { return new File([c.blob], fileName(i), { type: 'image/png' }); });
   }
+  function canShareFiles(files) {
+    try { return !!(navigator.share && navigator.canShare && window.File && navigator.canShare({ files: files })); }
+    catch (e) { return false; }
+  }
 
-  function setupShare() {
-    if (!navigator.share || !navigator.canShare || !window.File) return;
-    var files;
-    try { files = shareFiles(); } catch (e) { return; }
-    if (!navigator.canShare({ files: files })) return;
-    $('share').hidden = false;
-    $('share').addEventListener('click', function () {
-      navigator.share({ files: shareFiles(), title: 'My Kindle Wrapped' }).catch(function () {});
-    });
+  function download(url, name) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function saveAll() {
+    var files = shareFiles();
+    if (canShareFiles(files)) {
+      navigator.share({ files: files, title: 'My Kindle Wrapped' }).catch(function () {});
+      return;
+    }
+    $('save').disabled = true;
+    Promise.all(cards.map(function (c) { return new Response(c.blob).arrayBuffer(); })).then(function (bufs) {
+      var blob = zip(bufs.map(function (b, i) { return { name: fileName(i), bytes: new Uint8Array(b) }; }));
+      var url = URL.createObjectURL(blob);
+      download(url, 'kindle-wrapped-' + (data && data.year || '') + '.zip');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }).catch(function (e) { console.error('zip', e); }).then(function () { $('save').disabled = false; });
+  }
+
+  var MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  function setupActions() {
+    var sheet = canShareFiles(shareFiles());
+    $('hint').textContent = sheet ?
+      'Save all opens your share sheet: choose Save Images. Or tap a card, then press and hold it.' :
+      IOS ? 'Save all downloads one zip file. Open it in Files, select the 9 pictures, then Share and Save Images. For one card, tap it, then press and hold the picture.' :
+      'Save all downloads one zip file with the 9 pictures. For one card, tap it, then press and hold the picture.';
+    // Instagram: open the story camera, where saved cards are one swipe away.
+    if (MOBILE) {
+      $('share').hidden = false;
+      $('share').addEventListener('click', function () { location.href = 'instagram://story-camera'; });
+    }
+    if (sheet) {
+      $('share-one').hidden = false;
+      $('share-one').addEventListener('click', function () {
+        var f = new File([cards[current].blob], fileName(current), { type: 'image/png' });
+        navigator.share({ files: [f] }).catch(function () {});
+      });
+    }
   }
 
   // -------------------------------------------------------------- footer
@@ -216,6 +292,6 @@
     if (!data) return;
     $('save').disabled = false;
     $('save').addEventListener('click', saveAll);
-    setupShare();
+    setupActions();
   }).catch(fail);
 })();

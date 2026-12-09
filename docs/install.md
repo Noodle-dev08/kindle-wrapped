@@ -41,7 +41,7 @@ First open PowerShell **in the repo folder** (for example `cd D:\kindle-wrapped`
 ### Sharing to your phone
 1. Go to the last screen, **Share**. If Wi-Fi is off, KOReader asks to turn it on.
 2. Scan the QR code with your phone's camera. The page opens in the phone's browser and draws nine story cards.
-3. Tap a card and press and hold the picture to save it, or use **Save all 9 cards**. Where the browser supports it, **Share to Instagram** opens the share sheet.
+3. Tap a card and press and hold the picture to save it to your photos, or use **Save all 9 cards**, which downloads one zip file with all nine pictures (on an iPhone, open it in Files, select the pictures, then Share > Save Images). **Open Instagram** opens the story camera, where the saved cards are one swipe up away.
 4. Leaving the Share screen stops the server. It also stops by itself after 5 idle minutes, and the link stops working.
 
 **Save to Kindle** on the Share screen saves the nine e-ink screens as PNG files in `koreader/wrapped/exports/<year>/`.
