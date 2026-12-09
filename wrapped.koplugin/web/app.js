@@ -2,12 +2,14 @@
  * Kindle Wrapped phone page. Served by the Kindle over the local network
  * (wrapped/share/server.lua); everything it needs comes from the Kindle.
  * Flow: read the token from the URL, load fonts, fetch wrapped.json and the
- * real covers, draw the nine cards (cards.js), offer save and share.
- * Plain http on a LAN is not a "secure context", so the Web Share API with files
- * is missing on phones. "Save all" therefore downloads ONE zip file (one
- * approval instead of nine); where the share sheet does exist it is used instead
- * (iPhone: "Save 9 Images"). Instagram has no web upload, so its button just
- * opens the app's story camera, where the saved cards can be picked.
+ * real covers, draw the nine cards (cards.js) as stories or posts, offer saving.
+ *
+ * Saving (D24): the page is plain http on a LAN, which is not a "secure context",
+ * so phones hide the Web Share API and iPhones send downloads to Files, not Photos.
+ * The one way into Photos on an iPhone is press-and-hold on a picture, so "Save
+ * all" opens a sheet with every picture ready for that. Android and computers get
+ * the pictures as plain downloads (the browser asks once), which galleries show.
+ * Where a share sheet with files does exist, it is used ("Save Images").
  */
 (function () {
   'use strict';
@@ -15,9 +17,12 @@
   var $ = function (id) { return document.getElementById(id); };
   var token = new URLSearchParams(location.search).get('k') || '';
   var q = '?k=' + encodeURIComponent(token);
-  var cards = [];          // { name, label, blob, url }
+  var sets = { story: [], post: [] };   // per format: [{ name, label, blob, url }]
+  var format = 'story';
   var current = 0;
-  var data = null;
+  var data = null, covers = {};
+  var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS reports a Mac
 
   var FONTS = [
     ['Literata', 'Literata-Regular.ttf', { weight: '400' }],
@@ -76,13 +81,18 @@
     });
   }
 
+  function cards() { return sets[format]; }
+
   function fileName(i) {
-    return 'kindle-wrapped-' + (data && data.year || '') + '-' + String(i + 1).padStart(2, '0') + '-' +
-      cards[i].name + '.png';
+    return 'kindle-wrapped-' + (data && data.year || '') + '-' + format + '-' +
+      String(i + 1).padStart(2, '0') + '-' + cards()[i].name + '.png';
   }
 
-  function renderCards(d, covers) {
+  // Draws the nine cards of one format (once; switching back reuses them).
+  var rendering = {};
+  function renderCards(fmt) {
     var grid = $('grid');
+    grid.className = 'grid ' + fmt;
     grid.innerHTML = '';
     var list = window.WrappedCards.list;
     var tiles = list.map(function (c, i) {
@@ -91,10 +101,22 @@
       b.className = 'card loading';
       b.setAttribute('aria-label', 'Card ' + (i + 1) + ': ' + c.label);
       b.innerHTML = '<span class="n">' + (i + 1) + '</span>';
-      b.addEventListener('click', function () { if (cards[i] && cards[i].url) openViewer(i); });
+      b.addEventListener('click', function () { if (sets[fmt][i] && sets[fmt][i].url) openViewer(i); });
       grid.appendChild(b);
       return b;
     });
+    function show(n) {
+      if (format !== fmt || tiles[n].querySelector('img')) return;
+      var img = document.createElement('img');
+      img.alt = 'Card ' + (n + 1) + ': ' + list[n].label;
+      img.src = sets[fmt][n].url;
+      tiles[n].classList.remove('loading');
+      tiles[n].appendChild(img);
+    }
+    if (rendering[fmt]) {   // drawn before (or still drawing): show what exists, the rest as it comes
+      sets[fmt].forEach(function (c, n) { if (c) show(n); });
+      return rendering[fmt].then(function () { sets[fmt].forEach(function (c, n) { if (c) show(n); }); });
+    }
     // One card at a time, yielding between them, so the page stays responsive.
     var i = 0;
     function next() {
@@ -102,149 +124,105 @@
       var n = i;
       var canvas = document.createElement('canvas');
       try {
-        window.WrappedCards.draw(canvas, n + 1, d, covers);
+        window.WrappedCards.draw(canvas, n + 1, data, covers, fmt);
       } catch (e) {
         console.error('card', n + 1, e);
       }
       return toBlob(canvas).then(function (blob) {
-        var url = URL.createObjectURL(blob);
-        cards[n] = { name: list[n].name, label: list[n].label, blob: blob, url: url };
-        var img = document.createElement('img');
-        img.alt = 'Card ' + (n + 1) + ': ' + list[n].label;
-        img.src = url;
-        tiles[n].classList.remove('loading');
-        tiles[n].appendChild(img);
+        sets[fmt][n] = { name: list[n].name, label: list[n].label, blob: blob, url: URL.createObjectURL(blob) };
+        show(n);
         i++;
         return new Promise(function (r) { setTimeout(r, 0); }).then(next);
       });
     }
-    return next();
+    rendering[fmt] = next();
+    return rendering[fmt];
+  }
+
+  function setFormat(fmt) {
+    format = fmt;
+    $('tab-story').setAttribute('aria-selected', String(fmt === 'story'));
+    $('tab-post').setAttribute('aria-selected', String(fmt === 'post'));
+    $('save').textContent = fmt === 'post' ? 'Save all 9 posts' : 'Save all 9 stories';
+    $('save').disabled = true;
+    renderCards(fmt).then(function () { if (format === fmt) $('save').disabled = false; });
   }
 
   // ------------------------------------------------------------- viewer
-  // For tests in the browser console.
-  window.__wrappedZip = function (files) { return zip(files, new Date(2026, 0, 1)); };
-
   function openViewer(i) {
     current = i;
-    $('big').src = cards[i].url;
-    $('big').alt = 'Card ' + (i + 1) + ': ' + cards[i].label;
-    $('download').href = cards[i].url;
+    var c = cards()[i];
+    $('big').src = c.url;
+    $('big').alt = 'Card ' + (i + 1) + ': ' + c.label;
+    $('big').className = format;
+    $('download').href = c.url;
     $('download').setAttribute('download', fileName(i));
+    $('download').hidden = IOS;   // an iPhone download goes to Files; holding the picture goes to Photos
+    $('viewer-hint').hidden = !IOS;
     $('viewer').hidden = false;
   }
-  function step(delta) { openViewer((current + delta + cards.length) % cards.length); }
+  function step(delta) { openViewer((current + delta + cards().length) % cards().length); }
   $('close').addEventListener('click', function () { $('viewer').hidden = true; });
   $('prev').addEventListener('click', function () { step(-1); });
   $('next').addEventListener('click', function () { step(1); });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { $('viewer').hidden = true; $('sheet').hidden = true; }
     if ($('viewer').hidden) return;
-    if (e.key === 'Escape') $('viewer').hidden = true;
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   });
 
-  // ------------------------------------------------------------- zip
-  // A minimal "stored" (uncompressed) zip: PNGs are already compressed.
-  var CRC_TABLE = (function () {
-    var t = [];
-    for (var n = 0; n < 256; n++) {
-      var c = n;
-      for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
-      t[n] = c >>> 0;
-    }
-    return t;
-  })();
-  function crc32(bytes) {
-    var c = 0xFFFFFFFF;
-    for (var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
-    return (c ^ 0xFFFFFFFF) >>> 0;
+  // ------------------------------------------------------------- saving
+  function files() {
+    return cards().map(function (c, i) { return new File([c.blob], fileName(i), { type: 'image/png' }); });
   }
-  // files: [{ name, bytes: Uint8Array }] -> Blob (application/zip)
-  function zip(files, when) {
-    when = when || new Date();
-    var time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
-    var date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
-    var parts = [], central = [], offset = 0;
-    function header(size) { var v = new DataView(new ArrayBuffer(size)); return v; }
-    files.forEach(function (f) {
-      var name = new TextEncoder().encode(f.name), crc = crc32(f.bytes), n = f.bytes.length;
-      var h = header(30);
-      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
-      h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
-      h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true);
-      h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
-      var c = header(46);
-      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
-      c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, time, true);
-      c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, n, true);
-      c.setUint32(24, n, true); c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
-      parts.push(h.buffer, name, f.bytes);
-      central.push(c.buffer, name);
-      offset += 30 + name.length + n;
-    });
-    var size = central.reduce(function (s, p) { return s + p.byteLength; }, 0);
-    var e = header(22);
-    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
-    e.setUint32(12, size, true); e.setUint32(16, offset, true);
-    return new Blob(parts.concat(central, [e.buffer]), { type: 'application/zip' });
-  }
-
-  // ------------------------------------------------------------- actions
-  function shareFiles() {
-    return cards.map(function (c, i) { return new File([c.blob], fileName(i), { type: 'image/png' }); });
-  }
-  function canShareFiles(files) {
-    try { return !!(navigator.share && navigator.canShare && window.File && navigator.canShare({ files: files })); }
+  function canShareFiles(f) {
+    try { return !!(navigator.share && navigator.canShare && window.File && navigator.canShare({ files: f })); }
     catch (e) { return false; }
   }
 
-  function download(url, name) {
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  // iPhone: every picture in one scrolling sheet, each ready for press-and-hold.
+  function openSaveSheet() {
+    var list = $('sheet-list');
+    list.innerHTML = '';
+    cards().forEach(function (c, i) {
+      var img = document.createElement('img');
+      img.src = c.url;
+      img.alt = 'Card ' + (i + 1) + ': ' + c.label;
+      img.className = format;
+      list.appendChild(img);
+    });
+    $('sheet').hidden = false;
+    $('sheet').scrollTop = 0;
+  }
+
+  // Android and computers: plain downloads, spaced out (browsers drop rapid-fire ones).
+  function downloadAll() {
+    var i = 0, all = cards();
+    (function one() {
+      if (i >= all.length) return;
+      var a = document.createElement('a');
+      a.href = all[i].url;
+      a.download = fileName(i);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      i++;
+      setTimeout(one, 400);
+    })();
   }
 
   function saveAll() {
-    var files = shareFiles();
-    if (canShareFiles(files)) {
-      navigator.share({ files: files, title: 'My Kindle Wrapped' }).catch(function () {});
-      return;
-    }
-    $('save').disabled = true;
-    Promise.all(cards.map(function (c) { return new Response(c.blob).arrayBuffer(); })).then(function (bufs) {
-      var blob = zip(bufs.map(function (b, i) { return { name: fileName(i), bytes: new Uint8Array(b) }; }));
-      var url = URL.createObjectURL(blob);
-      download(url, 'kindle-wrapped-' + (data && data.year || '') + '.zip');
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    }).catch(function (e) { console.error('zip', e); }).then(function () { $('save').disabled = false; });
-  }
-
-  var MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-  function setupActions() {
-    var sheet = canShareFiles(shareFiles());
-    $('hint').textContent = sheet ?
-      'Save all opens your share sheet: choose Save Images. Or tap a card, then press and hold it.' :
-      IOS ? 'Save all downloads one zip file. Open it in Files, select the 9 pictures, then Share and Save Images. For one card, tap it, then press and hold the picture.' :
-      'Save all downloads one zip file with the 9 pictures. For one card, tap it, then press and hold the picture.';
-    // Instagram: open the story camera, where saved cards are one swipe away.
-    if (MOBILE) {
-      $('share').hidden = false;
-      $('share').addEventListener('click', function () { location.href = 'instagram://story-camera'; });
-    }
-    if (sheet) {
-      $('share-one').hidden = false;
-      $('share-one').addEventListener('click', function () {
-        var f = new File([cards[current].blob], fileName(current), { type: 'image/png' });
-        navigator.share({ files: [f] }).catch(function () {});
-      });
+    var f = files();
+    if (canShareFiles(f)) {
+      navigator.share({ files: f, title: 'My Kindle Wrapped' }).catch(function () {});
+    } else if (IOS) {
+      openSaveSheet();
+    } else {
+      downloadAll();
     }
   }
+  $('sheet-close').addEventListener('click', function () { $('sheet').hidden = true; });
 
   // -------------------------------------------------------------- footer
   function footer(b) {
@@ -286,12 +264,16 @@
     data = res[1];
     footer(data.branding);
     $('headline').textContent = 'Your ' + (data.year || '') + ' Wrapped is ready.';
-    if (data.demo) $('sub').textContent = 'Sample data: 9 story cards made on a Kindle. Nothing was uploaded anywhere.';
-    return loadCovers(data).then(function (covers) { return renderCards(data, covers); });
-  }).then(function () {
-    if (!data) return;
-    $('save').disabled = false;
+    if (data.demo) $('sub').textContent = 'Sample data: 9 cards made on a Kindle. Nothing was uploaded anywhere.';
+    $('hint').textContent = IOS ?
+      'Save all shows every picture: press and hold each one, then tap Save to Photos.' :
+      'Save all downloads the 9 pictures. Your browser may ask once to allow several downloads.';
+    $('tab-story').addEventListener('click', function () { setFormat('story'); });
+    $('tab-post').addEventListener('click', function () { setFormat('post'); });
     $('save').addEventListener('click', saveAll);
-    setupActions();
+    return loadCovers(data);
+  }).then(function (c) {
+    covers = c || {};
+    if (data) setFormat('story');
   }).catch(fail);
 })();

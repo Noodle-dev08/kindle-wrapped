@@ -11,6 +11,8 @@
 (function (global) {
   'use strict';
 
+  // Two formats share one width: stories (9:16) and feed posts (4:5). H is set per draw.
+  var FORMATS = { story: 1920, post: 1350 };
   var W = 1080, H = 1920, S = 3;
   // Brand palette (owner's style guide): charcoal, gray and pink. Hot Pink is the
   // accent; Card Pink + Ink are the typographic covers.
@@ -318,22 +320,25 @@
   }
 
   // -------------------------------------------------------------- the frame
-  // Instagram covers roughly the top 200 px and the bottom 160 px of a story with
-  // its own buttons, so content stays between 64 and 548 grid units.
+  // Stories: Instagram covers roughly the top 200 px and the bottom 160 px with its
+  // own buttons, so content stays between 64 and 548 grid units. Posts have no
+  // overlay: content between 34 units and 46 units from the bottom.
   function frame(ctx, data, mood) {
     var m = MOODS[mood];
+    var G = H / S, post = H < 1600;
     rect(ctx, 0, 0, W, H, m.bg);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     var b = data.branding || {};
-    var base = 580 * S;
+    var base = (post ? G - 18 : 580) * S;
     setFont(ctx, SANS, 15 * S, 700);
     ctx.fillStyle = m.fg;
     ctx.fillText(b.instagram ? '@' + b.instagram : 'Kindle Wrapped', PAD_X, base);
     setFont(ctx, SANS, 10 * S, 700);
     ctx.fillStyle = m.soft;
     spaced(ctx, 'KINDLE WRAPPED · ' + (data.year || ''), W - PAD_X, base - 1 * S, 0.2, 'right');
-    return { top: 64 * S, bottom: 548 * S, m: m };
+    var top = (post ? 34 : 64) * S, bottom = (post ? G - 46 : 548) * S;
+    return { top: top, bottom: bottom, m: m, compact: bottom - top < 420 * S };
   }
 
   // CSS justify-content: space-between for blocks of known height.
@@ -379,10 +384,13 @@
     halftone(ctx, 0, 0, 170 * S, 150 * S, 9 * S, 'rgba(17,17,17,0.16)', 'tl');
     var top = arr(d.top_books)[0];
     var hv = hoursValue(d.totals && d.totals.seconds);
-    setFont(ctx, DISPLAY, 230 * S, 900);
-    var size = Math.min(230 * S, fit(ctx, String(hv.n), DISPLAY, 230 * S, 900, 'normal', W - 2 * PAD_X - 10 * S, -0.05, 60 * S));
-    var heroH = 32 * S + size * 0.86 + 54 * S;
+    var widthSize = fit(ctx, String(hv.n), DISPLAY, 230 * S, 900, 'normal', W - 2 * PAD_X - 10 * S, -0.05, 60 * S);
     var tickH = 86 * S, mostH = top ? 98 * S : 0;
+    var room = function () { return (area.bottom - area.top - tickH - mostH - 86 * S - 20 * S) / 0.86; };
+    // Short (post) cards drop the most-read row rather than shrink the big number.
+    if (top && room() < 150 * S) { top = null; mostH = 0; }
+    var size = Math.min(230 * S, widthSize, room());
+    var heroH = 32 * S + size * 0.86 + 54 * S;
     var tops = stack(area, top ? [heroH, tickH, mostH] : [heroH, tickH]);
     lead(ctx, 'This year I read for', PAD_X, tops[0], m.fg);
     hugeNumber(ctx, hv.n, PAD_X, tops[0] + 32 * S, size, W - 2 * PAD_X - 10 * S, INK, PAPER, 7 * S);
@@ -432,7 +440,7 @@
     var monthly = arr(d.monthly_seconds);
     var hv = hoursValue(d.totals && d.totals.seconds);
     var heroH = 32 * S + 96 * S;
-    var shelfH = 250 * S, capH = 50 * S;
+    var capH = 50 * S, shelfH = Math.min(250 * S, area.bottom - area.top - heroH - capH - 16 * S);
     var tops = stack(area, [heroH, shelfH, capH]);
     lead(ctx, 'My reading year', PAD_X, tops[0], m.fg);
     var size = hugeNumber(ctx, hv.n, PAD_X, tops[0] + 32 * S, 110 * S, 200 * S, PINK, 'rgba(255,246,250,0.18)', 5 * S);
@@ -496,7 +504,7 @@
     if (!b) return empty(ctx, area, 'My most-read book', 'Still choosing my first book of the year.');
     setFont(ctx, DISPLAY, 36 * S, 900);
     var titleLines = wrap(ctx, b.title, W - 2 * PAD_X, 2, -0.02);
-    var stripH = 74 * S;
+    var stripH = area.compact ? 64 * S : 74 * S;
     var textH = titleLines.length * 38 * S + 30 * S;
     var ch = Math.min(280 * S, area.bottom - area.top - 40 * S - textH - stripH - 30 * S);
     var cw = Math.round(ch * 0.68);
@@ -542,10 +550,10 @@
       fit(ctx, c[0], DISPLAY, 28 * S, 900, 'normal', cwid - 16 * S, 0, 14 * S);
       ctx.fillStyle = PAPER;
       ctx.textAlign = 'center';
-      ctx.fillText(c[0], cx, sy + 38 * S);
+      ctx.fillText(c[0], cx, sy + stripH / 2 + 1 * S);
       setFont(ctx, SANS, 10 * S, 700);
       ctx.fillStyle = PINK;
-      spaced(ctx, c[1].toUpperCase(), cx, sy + 58 * S, 0.16, 'center');
+      spaced(ctx, c[1].toUpperCase(), cx, sy + stripH / 2 + 21 * S, 0.16, 'center');
       ctx.textAlign = 'left';
       if (i) rect(ctx, PAD_X + i * cwid, sy + 16 * S, 1.5 * S, stripH - 32 * S, 'rgba(255,246,250,0.25)');
     });
@@ -555,19 +563,21 @@
   CARDS.push({ name: 'streak', label: 'Streak', draw: function (ctx, d) {
     var area = frame(ctx, d, 'paper'), m = area.m;
     var st = d.streak || { days: 0 };
-    var heroH = 32 * S + 128 * S + 28 * S;
-    var cell = 8 * S, cg = 1.2 * S, blockW = 7 * cell + 6 * cg;
+    var cell = area.compact ? 6.4 * S : 8 * S, cg = 1.2 * S, blockW = 7 * cell + 6 * cg;
     var rowH = 14 * S + 6 * (cell + cg), calH = 3 * rowH + 2 * 10 * S;
     var footH = 26 * S;
+    var num = Math.min(140 * S, (area.bottom - area.top - calH - footH - 76 * S) / 0.92);
+    var heroH = 60 * S + num * 0.92;
     var tops = stack(area, [heroH, calH, footH]);
     lead(ctx, 'My longest streak', PAD_X, tops[0], INK);
-    var size = hugeNumber(ctx, st.days || 0, PAD_X, tops[0] + 32 * S, 140 * S, 190 * S, INK, PINK, 6 * S);
+    var size = hugeNumber(ctx, st.days || 0, PAD_X, tops[0] + 32 * S, num, 190 * S, INK, PINK, 6 * S);
     setFont(ctx, DISPLAY, size, 900);
     var nx = PAD_X + measure(ctx, String(st.days || 0), -0.05) + 16 * S;
-    setFont(ctx, DISPLAY, 34 * S, 800, 'italic');
+    var us = Math.min(34 * S, size * 0.42);
+    setFont(ctx, DISPLAY, us, 800, 'italic');
     ctx.fillStyle = INK;
     var base = tops[0] + 32 * S + size * 0.8;
-    ctx.fillText(st.days === 1 ? 'day' : 'days', nx, base - 40 * S);
+    ctx.fillText(st.days === 1 ? 'day' : 'days', nx, base - us * 1.18);
     ctx.fillText('in a row.', nx, base);
     setFont(ctx, SERIF, 16 * S, 400);
     ctx.fillStyle = m.soft;
@@ -632,7 +642,7 @@
     var name = a.name || 'Reader';
     var maxW = W - 2 * PAD_X - 6 * S;
     // Largest size where the name fits on at most two lines, without an ellipsis.
-    var size = 76 * S, nameLines;
+    var size = area.compact ? 60 * S : 76 * S, nameLines;
     for (;;) {
       setFont(ctx, DISPLAY, size, 900, 'italic');
       nameLines = wrap(ctx, name, maxW, 99, -0.03);
@@ -643,9 +653,10 @@
     if (nameLines.length > 2) nameLines = wrap(ctx, name, maxW, 2, -0.03);
     setFont(ctx, SERIF, 18 * S, 400);
     var detail = String(a.detail || '').replace(/(\d) ([AP]M)/g, '$1 $2');
-    var body = wrap(ctx, detail, W - 2 * PAD_X, 3);
-    var R = 98 * S, clockH = 2 * R + 36 * S;
-    var heroH = 34 * S + nameLines.length * size * 0.95 + 12 * S + body.length * 26 * S + (a.runner_up ? 28 * S : 0);
+    var body = wrap(ctx, detail, W - 2 * PAD_X, area.compact && nameLines.length > 1 ? 2 : 3);
+    var runner = area.compact ? null : a.runner_up;   // posts: no room for the runner-up line
+    var heroH = 34 * S + nameLines.length * size * 0.95 + 12 * S + body.length * 26 * S + (runner ? 28 * S : 0);
+    var R = Math.max(52 * S, Math.min(98 * S, (area.bottom - area.top - heroH - 46 * S) / 2)), clockH = 2 * R + 36 * S;
     var tops = stack(area, [heroH, clockH]);
     lead(ctx, a.key === 'getting_started' ? 'So far, I am' : 'Turns out I am a', PAD_X, tops[0], m.fg);
     var y = tops[0] + 34 * S;
@@ -664,7 +675,7 @@
     ctx.fillStyle = PAPER;
     body.forEach(function (l, j) { ctx.fillText(l, PAD_X, y + 18 * S + j * 26 * S); });
     y += body.length * 26 * S;
-    if (a.runner_up) {
+    if (runner) {
       setFont(ctx, SERIF, 15 * S, 400, 'italic');
       ctx.fillStyle = GRAY;
       ctx.fillText('Also a bit of a ' + a.runner_up + '.', PAD_X, y + 22 * S);
@@ -674,7 +685,7 @@
 
   function clock(ctx, d, cx, cy, R) {
     var hourly = arr(d.hourly_seconds), max = Math.max.apply(null, hourly.concat([0]));
-    var r0 = 40 * S;
+    var r0 = Math.max(34 * S, R * 0.41);
     halftone(ctx, cx - R - 30 * S, cy - R - 10 * S, 2 * R + 60 * S, 2 * R + 20 * S, 9 * S, 'rgba(255,246,250,0.07)', 'br');
     ring(ctx, cx, cy, r0 - 8 * S, 1.5 * S, 'rgba(255,246,250,0.35)');
     ring(ctx, cx, cy, R + 4 * S, 1 * S, 'rgba(255,246,250,0.2)');
@@ -723,23 +734,23 @@
     var books = arr(d.top_books).slice(0, 5);
     if (!books.length) return empty(ctx, area, 'My top 5', 'My favourite books of the year will line up here.');
     // Rows share the space left under the heading (max 110); roomy rows let titles take 2 lines.
-    var rule = 2 * S, headH = 58 * S, headGap = 22 * S;
+    var rule = 2 * S, headH = area.compact ? 46 * S : 58 * S, headGap = area.compact ? 14 * S : 22 * S;
     var avail = area.bottom - area.top - headH - headGap - (books.length - 1) * rule;
     var rowH = Math.min(110 * S, Math.floor(avail / books.length));
     var titleMax = rowH >= 100 * S ? 2 : 1;
     var listH = books.length * rowH + (books.length - 1) * rule;
     var top = stack(area, [headH + headGap + listH])[0];
-    setFont(ctx, DISPLAY, 58 * S, 900);
+    setFont(ctx, DISPLAY, headH, 900);
     var head = books.length === 1 ? 'My top book' : 'My top ' + books.length;
-    var hw = shadowText(ctx, head, PAD_X, top + 48 * S, -0.03, 'left', INK, PAPER, 4 * S);
-    pixelStar(ctx, PAD_X + hw + 24 * S, top + 20 * S, 2.4 * S, PAPER, INK);
+    var hw = shadowText(ctx, head, PAD_X, top + headH * 0.83, -0.03, 'left', INK, PAPER, 4 * S);
+    pixelStar(ctx, PAD_X + hw + 24 * S, top + headH * 0.35, 2.4 * S, PAPER, INK);
     var y = top + headH + headGap, max = Math.max(1, books[0].seconds || 1);
     books.forEach(function (b, i) {
-      setFont(ctx, DISPLAY, 50 * S, 900);
+      setFont(ctx, DISPLAY, Math.min(50 * S, rowH * 0.8), 900);
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.6 * S;
       ctx.lineJoin = 'round';
-      ctx.strokeText(String(i + 1), PAD_X, y + rowH / 2 + 18 * S);
+      ctx.strokeText(String(i + 1), PAD_X, y + rowH / 2 + Math.min(18 * S, rowH * 0.29));
       var cw = Math.min(48 * S, (rowH - 20 * S) * 0.68), ch = cw / 0.68;
       var cx = PAD_X + 40 * S;
       bookCover(ctx, b, img(b), cx, y + (rowH - ch) / 2 - 2 * S, cw, ch, { shadow: INK, offset: 3 * S, angle: i % 2 ? 2 : -2 });
@@ -777,9 +788,9 @@
     var maxW = W - 2 * PAD_X;
     var rows = authors.map(function (a, i) {
       var s = fit(ctx, a.name || '', DISPLAY, sizes[i] * S, 900, i === 0 ? 'normal' : 'italic', maxW - 6 * S, -0.02, 18 * S);
-      return { a: a, size: s, h: 14 * S + s * 0.92 + 22 * S };
+      return { a: a, size: s, h: 14 * S + s * 0.92 + (area.compact ? 8 : 22) * S };
     });
-    var leadH = 40 * S, gap = 12 * S;
+    var leadH = 40 * S, gap = area.compact ? 8 * S : 12 * S;
     var listH = rows.reduce(function (t, r) { return t + r.h; }, 0) + (rows.length - 1) * gap;
     var top = stack(area, [leadH + listH])[0];
     lead(ctx, authors.length === 1 ? 'My top author' : 'My top authors', PAD_X, top, INK);
@@ -813,7 +824,14 @@
       setFont(ctx, SANS, 12 * S, 500);
       ctx.fillStyle = m.soft;
       var books = plural(r.a.books || 0, 'book');
-      ctx.fillText(timed(r.a) ? hm(r.a.seconds) + '  ·  ' + books : books + ' finished', PAD_X, y + 14 * S + r.size * 0.92 + 16 * S);
+      var stat = timed(r.a) ? hm(r.a.seconds) + '  ·  ' + books : books + ' finished';
+      if (area.compact) {
+        ctx.textAlign = 'right';
+        ctx.fillText(stat, W - PAD_X - (i === 0 ? 70 * S : 0), y + 10 * S);
+        ctx.textAlign = 'left';
+      } else {
+        ctx.fillText(stat, PAD_X, y + 14 * S + r.size * 0.92 + 16 * S);
+      }
       y += r.h + gap;
     });
   } });
@@ -824,13 +842,15 @@
     var books = arr(d.library);
     sunburst(ctx, W / 2, H * 0.62, 900 * S, 20, 'rgba(255,246,250,0.035)', 0);
     lead(ctx, 'Every book I finished', PAD_X, area.top, PAPER);
-    var size = hugeNumber(ctx, books.length, PAD_X, area.top + 32 * S, 120 * S, 170 * S, PINK, 'rgba(255,246,250,0.18)', 5 * S);
+    var size = hugeNumber(ctx, books.length, PAD_X, area.top + 32 * S, area.compact ? 84 * S : 120 * S, 170 * S, PINK, 'rgba(255,246,250,0.18)', 5 * S);
     setFont(ctx, DISPLAY, size, 900);
     var nx = PAD_X + measure(ctx, String(books.length), -0.05) + 14 * S;
     var base = area.top + 32 * S + size * 0.8;
     setFont(ctx, DISPLAY, 34 * S, 800, 'italic');
     ctx.fillStyle = PAPER;
-    ctx.fillText(books.length === 1 ? 'book' : 'books', nx, base - 36 * S);
+    var us = Math.min(34 * S, size * 0.36);
+    setFont(ctx, DISPLAY, us, 800, 'italic');
+    ctx.fillText(books.length === 1 ? 'book' : 'books', nx, base - us * 1.08);
     ctx.fillText('finished.', nx, base);
     var wallTop = area.top + 32 * S + size * 0.86 + 26 * S;
     if (!books.length) {
@@ -865,9 +885,12 @@
     var widest = words.reduce(function (w, t) { return Math.max(w, measure(ctx, t[0], -0.03)); }, 0);
     if (widest > W - 2 * PAD_X) size *= (W - 2 * PAD_X) / widest;
     setFont(ctx, SERIF, 18 * S, 400);
-    var body = wrap(ctx, 'Made on my Kindle with Kindle Wrapped. It reads my own reading statistics on the device, and nothing is uploaded anywhere.', W - 2 * PAD_X, 4);
-    var titleH = words.length * size * 0.98, bodyH = body.length * 26 * S;
+    var body = wrap(ctx, area.compact ? 'Made on my Kindle with Kindle Wrapped. Nothing was uploaded anywhere.' :
+      'Made on my Kindle with Kindle Wrapped. It reads my own reading statistics on the device, and nothing is uploaded anywhere.', W - 2 * PAD_X, 4);
+    var bodyH = body.length * 26 * S;
     var ctaH = 96 * S;
+    size = Math.min(size, (area.bottom - area.top - 22 * S - bodyH - ctaH - 20 * S) / (words.length * 0.98));
+    var titleH = words.length * size * 0.98;
     var tops = stack(area, [titleH + 22 * S + bodyH, ctaH]);
     words.forEach(function (t, i) {
       var y = tops[0] + size * 0.82 + i * size * 0.98;
@@ -924,7 +947,10 @@
     WIDTH: W, HEIGHT: H,
     list: CARDS.map(function (c) { return { name: c.name, label: c.label }; }),
     // Draws card n (1-based). covers: { cover_key: HTMLImageElement }.
-    draw: function (canvas, n, data, covers) {
+    FORMATS: FORMATS,
+    // format: 'story' (default, 1080 x 1920) or 'post' (1080 x 1350).
+    draw: function (canvas, n, data, covers, format) {
+      H = FORMATS[format] || FORMATS.story;
       canvas.width = W; canvas.height = H;
       var ctx = canvas.getContext('2d');
       var img = function (book) { return book && covers ? covers[book.cover_key] : null; };

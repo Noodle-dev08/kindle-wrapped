@@ -17,14 +17,18 @@
 
   <section class="intro">
     <h1 id="headline">Opening your Wrapped…</h1>
-    <p id="sub" class="muted">9 story cards, made on your Kindle. Nothing was uploaded anywhere.</p>
+    <p id="sub" class="muted">9 cards, made on your Kindle. Nothing was uploaded anywhere.</p>
   </section>
+
+  <div class="tabs" role="tablist" aria-label="Card size">
+    <button id="tab-story" role="tab" type="button" aria-selected="true">Stories <span>9:16</span></button>
+    <button id="tab-post" role="tab" type="button" aria-selected="false">Posts <span>4:5</span></button>
+  </div>
 
   <section id="grid" class="grid" aria-label="Story cards"></section>
 
   <section class="actions">
-    <button id="save" class="primary" type="button" disabled>Save all 9 cards</button>
-    <button id="share" class="secondary" type="button" hidden>Open Instagram</button>
+    <button id="save" class="primary" type="button" disabled>Save all 9 stories</button>
     <p id="hint" class="hint muted">Tap a card to open it, then press and hold the picture to save it to your photos.</p>
   </section>
 
@@ -41,9 +45,20 @@
   <div class="viewer-bar">
     <button id="prev" type="button" aria-label="Previous card">←</button>
     <a id="download" class="primary" download>Save this card</a>
-    <button id="share-one" class="share-one" type="button" hidden aria-label="Share this card">Share</button>
+    <p id="viewer-hint" class="viewer-hint" hidden>Press and hold the picture, then tap Save to Photos.</p>
     <button id="next" type="button" aria-label="Next card">→</button>
   </div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-head">
+    <div>
+      <h2>Save to Photos</h2>
+      <p>Press and hold each picture, then tap <b>Save to Photos</b>.</p>
+    </div>
+    <button id="sheet-close" class="close" type="button" aria-label="Close">×</button>
+  </div>
+  <div id="sheet-list" class="sheet-list"></div>
 </div>
 
 <script src="/cards.js"></script>
