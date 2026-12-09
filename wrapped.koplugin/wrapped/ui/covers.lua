@@ -1,5 +1,5 @@
 --[[--
-Real book covers for the e-ink screens and the phone page. UNTESTED ON DEVICE.
+Real book covers for the e-ink screens and the phone page.
 
 The statistics database knows a book only by its partial MD5 (book.md5, which we
 use as `cover_key`), not by its path, and books get moved between folders. So:

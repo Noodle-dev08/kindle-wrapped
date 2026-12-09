@@ -1,6 +1,6 @@
 --[[--
 Draws one book cover: the REAL cover from ui/covers.lua when there is one, else
-the typographic cover (SCREENS.md "Covers: real covers only"). UNTESTED ON DEVICE.
+the typographic cover (SCREENS.md "Covers: real covers only").
 
 The typographic cover is for books that truly have no cover image (or only a
 scanned title page, D20). It is a quiet "printed" cover, not a placeholder box:

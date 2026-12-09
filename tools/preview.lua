@@ -8,7 +8,7 @@ Needs a KOReader source checkout (for base/ffi/blitbuffer.lua, freetype.lua and
 frontend/ui/rendertext.lua) and libfreetype + libz (WSL Ubuntu has both). Device
 modules are stubbed; covers use the typographic fallback, unless the private
 KOReader cover cache is present (then its real 78x117 covers are used, upscaled).
-This is a developer tool: the device renders the same code, but untested there.
+This is a developer tool: the Kindle draws the screens with this same code.
 --]]
 
 local ffi = require("ffi")

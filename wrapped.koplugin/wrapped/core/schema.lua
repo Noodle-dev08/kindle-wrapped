@@ -1,6 +1,6 @@
 --[[--
 KOReader's statistics.sqlite3 schema (user_version 20221111), used to build
-test fixtures and the in-memory Demo-mode database. We never write to the
+test fixtures and the synthetic sample database. We never write to the
 user's real database.
 
 The SQL below is copied from KOReader's statistics plugin so fixtures behave

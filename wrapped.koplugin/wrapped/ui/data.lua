@@ -1,6 +1,6 @@
 --[[--
 KOReader side of the data pipeline: opens statistics.sqlite3 read-only, reads
-book statuses from sidecars, caches the result, and builds Demo-mode data.
+book statuses from sidecars, and caches the result.
 All metric logic lives in wrapped/core/ (pure, unit tested).
 --]]
 

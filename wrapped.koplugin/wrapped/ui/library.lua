@@ -1,5 +1,5 @@
 --[[--
-The books on the device, found by walking the library folders once. UNTESTED ON DEVICE.
+The books on the device, found by walking the library folders once.
 
 Two users:
   - data.lua reads every book's sidecar status, so a book marked complete counts

@@ -1,5 +1,5 @@
 --[[--
-The LAN share server. UNTESTED ON DEVICE.
+The LAN share server.
 
 Follows KOReader's httpinspector plugin: LuaSocket, polled from the UI loop through
 UIManager:insertZMQ (any object with waitEvent()), and on Kindle a hole is opened in

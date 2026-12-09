@@ -114,7 +114,7 @@ All strengths clamp to 1. Each archetype also returns one human sentence (for ex
 5. "Save to Kindle" exports grayscale PNGs of the nine e-ink screens to `koreader/wrapped/exports/<year>/` (milestone 5; check `Blitbuffer:writePNG` or equivalent in the KOReader source).
 
 ## 10. Demo / privacy mode
-`fixtures/synthetic.lua` builds a believable synthetic year (a few dozen fictional or public-domain books, realistic sessions) in the same SQLite schema. Used for tests, screenshots and a "Demo mode" menu item, so the public repo and the videos never show the owner's real reading data unless they choose to.
+`fixtures/synthetic.lua` builds a believable synthetic year (a few dozen fictional or public-domain books, realistic sessions) in the same SQLite schema. Used for tests and screenshots (the device itself has no demo mode, D28), so the public repo and the videos never show the owner's real reading data unless they choose to.
 
 ## 11. Testing
 Unit (laptop, `luajit tests/run.lua`): every metric against hand-computed fixtures; streak edge cases (year boundaries, single day, no data); timezone handling; the archetype engine (each archetype wins on a crafted fixture; tie-breaks; not-enough-data); the cover wall algorithm for N = 1, 2, 7, 11, 24, 25, 60, 61, 100, 150, 200 (every cell inside the area, no overlap, 2:3 ratio, never scrolls).

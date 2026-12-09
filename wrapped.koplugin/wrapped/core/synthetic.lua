@@ -1,7 +1,7 @@
 --[[--
 A believable, fully synthetic year of reading, in KOReader's statistics schema.
-Used by the tests, by scripts/make-demo-data.lua and by the on-device Demo mode
-(loaded into an in-memory SQLite database), so screenshots and videos never need
+Used by the tests, by scripts/make-demo-data.lua, the preview tool and the README pictures
+(never on the device), so screenshots and videos never need
 anyone's real reading history. Pure Lua and deterministic for a given seed.
 
 The persona matches the design mockups: a night-owl reader of classics with a
