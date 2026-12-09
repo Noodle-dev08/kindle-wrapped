@@ -1,16 +1,24 @@
 # Kindle Wrapped
 
-**A "Spotify Wrapped" for your e-reader.** A KOReader plugin that turns your own reading statistics into a 9-screen recap of your year, drawn for e-ink and shown right on the Kindle. From the last screen your phone can scan a QR code and save nine Instagram-story cards in full color.
+**A "Spotify Wrapped" for your e-reader.** A KOReader plugin that turns your own reading statistics into a 9-screen recap of your year, drawn for e-ink and shown right on the Kindle. From the last screen your phone can scan a QR code and save ten Instagram cards in full color.
 
 Everything runs on the device. No account and no cloud: your reading data never leaves the Kindle, except to a phone on your own Wi-Fi when you choose to share.
+
+### On your phone: ten cards to share
+
+| Intro | Your year | Top book | Rhythm | Top 5 | Library |
+|---|---|---|---|---|---|
+| ![Intro card](docs/media/card-intro.png) | ![Your year card](docs/media/card-summary.png) | ![Top book card](docs/media/card-top-book.png) | ![Rhythm card](docs/media/card-rhythm.png) | ![Top 5 card](docs/media/card-top-5.png) | ![Library card](docs/media/card-library.png) |
+
+### On the Kindle: the same designs, in grayscale for e-ink
 
 | Intro | Top book | Reading rhythm | Every book finished |
 |---|---|---|---|
 | ![Intro screen](docs/media/eink-01-intro.png) | ![Top book screen](docs/media/eink-03-top_book.png) | ![Rhythm screen](docs/media/eink-05-rhythm.png) | ![Library screen](docs/media/eink-08-library.png) |
 
-<sub>A synthetic sample year, rendered at the Paperwhite's 1072x1448 by the off-device preview tool. Demo books have no files, so they show the typographic cover design. With your own books, the plugin uses each book's real cover.</sub>
+<sub>A synthetic sample year: the Kindle screens come from the off-device preview tool at the Paperwhite's 1072x1448, the cards from the phone page itself. Sample books have no files, so they show the typographic cover design. With your own books, the plugin uses each book's real cover.</sub>
 
-> **Status:** v0.1, in development. The core logic is unit-tested (92 tests). The KOReader UI, the share server and the phone page have **not yet been tested on a real device**.
+> **Status:** v0.1. Tested on a Kindle Paperwhite 4 with KOReader v2026.07.2: the nine screens, real covers, and sharing to a phone over Wi-Fi. The core logic has 106 unit tests.
 
 ## What you get
 
