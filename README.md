@@ -41,20 +41,18 @@ You will also need:
 
 ### Step 1: Download Kindle Wrapped
 
-1. Go to the **[download page](https://github.com/Noodle-dev08/kindle-wrapped/releases/latest)**. (Or, on this page, find **Releases** on the right side and click **Kindle Wrapped v0.1**.)
-2. Scroll down to the part called **Assets**.
-3. Click **`wrapped.koplugin-v0.1.zip`** to download it.
-   - Don't click "Source code". That's for programmers.
-4. The file goes to your **Downloads** folder.
+### 👉 [Click here to download Kindle Wrapped](https://github.com/Noodle-dev08/kindle-wrapped/releases/latest/download/kindle-wrapped.zip)
+
+The download starts by itself. The file is called **`kindle-wrapped.zip`** and it goes to your **Downloads** folder.
 
 ### Step 2: Unzip it
 
 A zip file is like a box with things packed inside. You need to open the box.
 
-- **On Windows:** open your Downloads folder. Right-click `wrapped.koplugin-v0.1.zip` and choose **Extract All…**, then click **Extract**.
-- **On a Mac:** open your Downloads folder and double-click `wrapped.koplugin-v0.1.zip`.
+- **On Windows:** open your Downloads folder. Right-click `kindle-wrapped.zip` and choose **Extract All…**, then click **Extract**.
+- **On a Mac:** open your Downloads folder and double-click `kindle-wrapped.zip`.
 
-Inside, you'll find a folder called **`wrapped.koplugin`**. That folder is Kindle Wrapped. (On Windows it may be inside another folder called `wrapped.koplugin-v0.1`. Open that one to find it.)
+Inside, you'll find a folder called **`wrapped.koplugin`**. That folder is Kindle Wrapped. (On Windows it may be inside another folder called `kindle-wrapped`. Open that one to find it.)
 
 ### Step 3: Plug in your Kindle
 
