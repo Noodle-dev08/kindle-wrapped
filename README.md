@@ -1,44 +1,167 @@
 # Kindle Wrapped
 
-**A "Spotify Wrapped" for your e-reader.** A KOReader plugin that turns your own reading statistics into a 9-screen recap of your year, drawn for e-ink and shown right on the Kindle. From the last screen your phone can scan a QR code and save ten Instagram cards in full color.
+**Like Spotify Wrapped, but for your books.** Kindle Wrapped looks at what you read this year on your Kindle and turns it into a fun recap: how many hours you read, your favourite book, your longest reading streak, your "reading personality", and a wall of every book you finished.
 
-Everything runs on the device. No account and no cloud: your reading data never leaves the Kindle, except to a phone on your own Wi-Fi when you choose to share.
+You can look at it right on your Kindle. You can also scan a code with your phone and save pretty pictures to post on Instagram.
 
-### On your phone: ten cards to share
+It's free, it needs no account, and your reading never goes on the internet.
+
+### What it looks like on your phone
 
 | Intro | Your year | Top book | Rhythm | Top 5 | Library |
 |---|---|---|---|---|---|
 | ![Intro card](docs/media/card-intro.png) | ![Your year card](docs/media/card-summary.png) | ![Top book card](docs/media/card-top-book.png) | ![Rhythm card](docs/media/card-rhythm.png) | ![Top 5 card](docs/media/card-top-5.png) | ![Library card](docs/media/card-library.png) |
 
-### On the Kindle: the same designs, in grayscale for e-ink
+### What it looks like on your Kindle
 
 | Intro | Top book | Reading rhythm | Every book finished |
 |---|---|---|---|
 | ![Intro screen](docs/media/eink-01-intro.png) | ![Top book screen](docs/media/eink-03-top_book.png) | ![Rhythm screen](docs/media/eink-05-rhythm.png) | ![Library screen](docs/media/eink-08-library.png) |
 
-<sub>A synthetic sample year: the Kindle screens come from the off-device preview tool at the Paperwhite's 1072x1448, the cards from the phone page itself. Sample books have no files, so they show the typographic cover design. With your own books, the plugin uses each book's real cover.</sub>
+<sub>These pictures use a pretend reader's year. Yours will show your own books, with their real covers.</sub>
 
-> **Status:** v0.1. Tested on a Kindle Paperwhite 4 with KOReader v2026.07.2: the nine screens, real covers, and sharing to a phone over Wi-Fi. The core logic has 106 unit tests.
+---
 
-## What you get
+## ⚠️ Before you start: will this work on my Kindle?
 
-1. **Your year**: total hours read, in one big number.
-2. **Hours**: reading time by month, with your biggest month.
-3. **Top book**: the book you spent the most time with, shown with its real cover.
-4. **Streak**: your longest run of reading days, plus a full-year heatmap.
-5. **Rhythm**: your reader archetype (Night Owl, Snack Reader, Binge Reader...) and when in the day you read.
-6. **Top 5**: your five most-read books.
-7. **Authors**: your top author, and the runners-up.
-8. **Library**: a wall of every book you finished. It fits on one screen whether you finished 1 book or 500.
-9. **Share**: a QR code that opens a page on your phone with ten story or post cards to save and share.
+Please check all three. If one is a "no", Kindle Wrapped won't work for you yet.
 
-## Install
+1. **Your Kindle is jailbroken.** A normal Kindle from the shop can't run this. "Jailbroken" means the Kindle was unlocked so it can run extra apps. If you've never heard of this, your Kindle is probably not jailbroken, and Kindle Wrapped isn't for you yet.
+2. **Your Kindle has the KOReader app.** KOReader is a free reading app for jailbroken Kindles. Kindle Wrapped is an add-on for it. ([How to install KOReader](https://github.com/koreader/koreader/wiki/Installation-on-Kindle-devices))
+3. **You read your books in KOReader.** Kindle Wrapped only knows about reading you did **inside KOReader**. Books you read in Amazon's normal Kindle reader aren't counted.
 
-Short version: copy `wrapped.koplugin/` into `koreader/plugins/` on your e-reader and restart KOReader. You need KOReader with its **Reading statistics** plugin turned on (it is on by default). The full guide, with a Windows deploy script, is [docs/install.md](docs/install.md).
+You will also need:
 
-Then open **Tools → Reading Wrapped**. It shows your own reading only: there is no sample data on the device.
+- **A computer** (Windows or Mac) to download the file.
+- **The USB cable** for your Kindle.
 
-## How it works
+---
+
+## How to install it (step by step)
+
+### Step 1: Download Kindle Wrapped
+
+1. Go to the **[download page](https://github.com/Noodle-dev08/kindle-wrapped/releases/latest)**. (Or, on this page, find **Releases** on the right side and click **Kindle Wrapped v0.1**.)
+2. Scroll down to the part called **Assets**.
+3. Click **`wrapped.koplugin-v0.1.zip`** to download it.
+   - Don't click "Source code". That's for programmers.
+4. The file goes to your **Downloads** folder.
+
+### Step 2: Unzip it
+
+A zip file is like a box with things packed inside. You need to open the box.
+
+- **On Windows:** open your Downloads folder. Right-click `wrapped.koplugin-v0.1.zip` and choose **Extract All…**, then click **Extract**.
+- **On a Mac:** open your Downloads folder and double-click `wrapped.koplugin-v0.1.zip`.
+
+Inside, you'll find a folder called **`wrapped.koplugin`**. That folder is Kindle Wrapped. (On Windows it may be inside another folder called `wrapped.koplugin-v0.1`. Open that one to find it.)
+
+### Step 3: Plug in your Kindle
+
+1. Connect your Kindle to the computer with the USB cable.
+2. Open your Kindle like a USB stick:
+   - **On Windows:** open **File Explorer** (the yellow folder icon). Click **Kindle** on the left side.
+   - **On a Mac:** open **Finder**. Click **Kindle** on the left side.
+
+### Step 4: Copy the folder onto your Kindle
+
+1. On your Kindle, open the folder **`koreader`**.
+2. Inside it, open the folder **`plugins`**.
+3. Drag the **`wrapped.koplugin`** folder from Step 2 into this `plugins` folder.
+
+When you're done, it should look like this on your Kindle:
+
+```
+Kindle
+└── koreader
+    └── plugins
+        └── wrapped.koplugin      ← the folder you just copied
+```
+
+**Important:** copy the whole `wrapped.koplugin` folder, not just the files inside it. And don't rename it.
+
+### Step 5: Unplug and restart
+
+1. Eject the Kindle before unplugging it:
+   - **On Windows:** right-click **Kindle** in File Explorer and choose **Eject**.
+   - **On a Mac:** click the little eject arrow ⏏ next to **Kindle** in Finder.
+2. Unplug the cable.
+3. On your Kindle, open KOReader. Tap the top of the screen to open the menu, go to the last tab, and choose **Exit → Restart KOReader**.
+
+That's it! Kindle Wrapped is installed. 🎉
+
+---
+
+## How to use it
+
+### See your Wrapped on the Kindle
+
+1. In KOReader, tap the top of the screen to open the menu.
+2. Go to the **Tools** tab (the little wrench 🔧).
+3. Tap **Reading Wrapped**, then **Show my 2026 Wrapped**.
+4. Tap the right side of the screen to go to the next page. Tap the left side to go back.
+
+Want to see an older year? Look under **Other years** in the same menu.
+
+### Save the pictures on your phone
+
+1. Make sure your Kindle and your phone are on the **same Wi-Fi**.
+2. In your Wrapped, go to the very last page, **Share**. If your Kindle's Wi-Fi is off, it will ask to turn it on.
+3. Open your phone's **camera** and point it at the square code (QR code) on the Kindle. Tap the link that pops up.
+4. A page opens on your phone with 10 pictures. Choose **Stories** (for Instagram stories) or **Posts** (for your feed).
+5. Tap **Save all**.
+   - **On iPhone:** press and hold each picture, then tap **Save to Photos**.
+   - **On Android:** the pictures download to your phone. It may ask you once to allow several downloads. Say yes.
+6. When you're done, tap **Done** on the Kindle.
+
+Your Wrapped stays in **Tools → Reading Wrapped**, so you can open it again any time.
+
+---
+
+## Questions
+
+**Will it change my books or my reading data?**
+No. It only reads them. It never changes or deletes anything.
+
+**Does it send my reading to the internet?**
+No. Everything stays on your Kindle. The only time anything leaves it is when you scan the code, and then it only goes to your own phone over your own Wi-Fi.
+
+**What happens next year?**
+It updates by itself. In January it still shows last year, so you have time to share it. From February it shows the new year. Your old years stay under **Other years**.
+
+**It says "Reading statistics are off".**
+In KOReader, go to **Tools → More tools → Plugin management** and turn on **Reading statistics**. Then read for a while and try again.
+
+**I can't find Reading Wrapped in the menu.**
+Check that the folder is called exactly `wrapped.koplugin` and is directly inside `koreader/plugins`. Then restart KOReader again.
+
+**The page doesn't open on my phone.**
+Make sure both are on the same Wi-Fi (not a "guest" Wi-Fi). Then go back to the Share page on the Kindle to get a fresh code.
+
+**How do I remove it?**
+Plug in your Kindle and delete the `wrapped.koplugin` folder from `koreader/plugins`. You can also delete the `koreader/wrapped` folder, where it keeps its saved results. Then restart KOReader.
+
+**Does it work on other e-readers?**
+It was made and tested on a Kindle Paperwhite (10th generation). It may work on other e-readers that run KOReader, such as Kobo, but that hasn't been tested.
+
+More help: [the full install guide](docs/install.md).
+
+---
+
+## Made by
+
+Made by **[@nadareadss](https://instagram.com/nadareadss)** on Instagram. If you post your Wrapped, tag me, I'd love to see it!
+
+- Built on [KOReader](https://github.com/koreader/koreader) and its reading statistics.
+- Fonts: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter) (SIL Open Font License).
+- License: [AGPL-3.0](LICENSE), the same as KOReader. You're free to use it and share it.
+
+---
+
+## For developers
+
+<details>
+<summary>How it works, and how to build and test it</summary>
 
 ```
 statistics.sqlite3 ──SQL aggregation──▶ core/stats ──▶ cached result (JSON)
@@ -49,35 +172,22 @@ statistics.sqlite3 ──SQL aggregation──▶ core/stats ──▶ cached re
 
 - **Pure Lua core** (`wrapped/core/`): SQL aggregation, metrics, archetypes, layout math, a MOBI cover reader and the HTTP router. It never touches KOReader, so it runs and is tested with plain `luajit`.
 - **KOReader glue** (`wrapped/ui/`, `wrapped/share/`): the widgets, the cover cache and the network server.
-- **Real covers**: each cover comes from KOReader's cover cache, or is extracted from the book file itself. For MOBI, the plugin parses EXTH metadata, the guide, then the first picture in the text. Grayscale thumbnails go to the e-ink screens; the original color images go to the phone.
+- **Real covers**: each cover comes from KOReader's cover cache, or is extracted from the book file itself. Grayscale thumbnails go to the e-ink screens; the original color images go to the phone.
 - **Private sharing**: the server answers only on your LAN, only with a random one-time token, serves a fixed list of files, and shuts itself down when you leave the share screen or after 5 idle minutes.
 
-The full design notes, KOReader source references and every decision with its reason are in [docs/how-it-works.md](docs/how-it-works.md).
-
-New to the code? [docs/tour.md](docs/tour.md) is a beginner-friendly tour: what every folder does, and how one statistic travels from the Kindle to a story card.
-
-## Develop
+Design notes and every decision with its reason: [docs/how-it-works.md](docs/how-it-works.md). A beginner-friendly tour of the code: [docs/tour.md](docs/tour.md).
 
 The tests and tools need [LuaJIT](https://luajit.org) (on Windows, inside WSL Ubuntu) and `libsqlite3`.
 
 | Task | Command |
 |---|---|
-| Unit tests | `luajit tests/run.lua` (Windows: `powershell scripts/test.ps1`) |
+| Unit tests (106) | `luajit tests/run.lua` (Windows: `powershell scripts/test.ps1`) |
 | Render the 9 e-ink screens to PNG | `luajit tools/preview.lua <koreader-source> tmp/preview demo` |
 | Build test data for the phone page | `luajit tools/make_json.lua demo` |
 | Serve the phone page locally | `python tools/dev_server.py 8765`, then open http://localhost:8765/ |
 | Sample statistics database | `luajit scripts/make-demo-data.lua` |
 | Deploy to a Kindle (Windows) | `powershell scripts/deploy.ps1 -KindleDrive E:` |
 
-The preview tool needs a checkout of the [KOReader source](https://github.com/koreader/koreader) (tag `v2026.07.2`), since it borrows KOReader's blitbuffer and FreeType bindings.
+The preview tool needs a checkout of the [KOReader source](https://github.com/koreader/koreader) (tag `v2026.07.2`). Personal reading data stays out of git (`fixtures/private/`, `*.sqlite3`, `*.sdr/` are ignored); tests and pictures use a synthetic year.
 
-Your personal reading data stays out of git: `fixtures/private/`, `*.sqlite3`, `*.sdr/` and exports are ignored. Tests and the demo use a synthetic year instead.
-
-## Credits
-
-Made by **[@nadareadss](https://instagram.com/nadareadss)**, GitHub [Noodle-dev08](https://github.com/Noodle-dev08).
-
-- Built on [KOReader](https://github.com/koreader/koreader) and its reading-statistics plugin.
-- Fonts: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License (bundled in `wrapped.koplugin/assets/fonts/`).
-
-License: [AGPL-3.0](LICENSE), the same license as KOReader. The bundled fonts keep their own SIL Open Font License.
+</details>
