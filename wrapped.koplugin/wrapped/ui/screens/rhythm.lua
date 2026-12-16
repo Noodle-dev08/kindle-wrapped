@@ -55,7 +55,7 @@ local function clock(ctx, cx, cy, R)
         local v = hourly[h + 1] or 0
         if most > 0 and v > 0 then
             local len = max(5 * S, v / most * (R - r0))
-            local color = h == data.peak_hour and draw.PAPER or m.accent
+            local color = h == data.peak_hour and poster.tone("clock_peak") or poster.tone("clock_bar")
             poster.radial_bar(bb, cx, cy, ang, r0, r0 + len, 7 * S, color)
         else
             draw.circle(bb, floor(cx + math.cos(ang) * (r0 + 3 * S)), floor(cy + math.sin(ang) * (r0 + 3 * S)),

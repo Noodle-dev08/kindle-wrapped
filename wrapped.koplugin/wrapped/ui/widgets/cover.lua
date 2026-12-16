@@ -13,13 +13,13 @@ scanned title page, D20). It is a quiet "printed" cover, not a placeholder box:
 
 local draw = require("wrapped/ui/draw")
 local fonts = require("wrapped/ui/fonts")
+local poster = require("wrapped/ui/poster")
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
 local cover = {}
 
 local INK = draw.INK
-local SHEET = draw.gray(0xEE)     -- a shade off the page, so the cover reads as an object
 local RULE = draw.gray(0x55)
 local SOFT = draw.gray(0x44)
 
@@ -52,7 +52,8 @@ end
 
 --- Sheet + frame shared by every size.
 local function sheet(bb, x, y, w, h, u)
-    draw.rect(bb, x, y, w, h, SHEET)
+    -- A shade off the page (Card Pink in colour, as on the cards), so the cover reads as an object.
+    draw.rect(bb, x, y, w, h, poster.tone("cover_sheet"))
     draw.outline(bb, x, y, w, h, max(1, floor(u / 2)), RULE)
 end
 

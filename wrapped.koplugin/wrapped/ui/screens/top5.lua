@@ -80,7 +80,7 @@ function screen.paint(ctx)
 
         y = y + row_h
         if i < #books then
-            draw.rect(bb, area.x, y, area.w, rule, draw.gray(0x80))
+            draw.rect(bb, area.x, y, area.w, rule, poster.tone("top5_rule"))
             y = y + rule
         end
     end

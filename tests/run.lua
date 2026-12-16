@@ -14,6 +14,7 @@ local FILES = {
     "test_archetype",
     "test_layout",
     "test_shapes",
+    "test_palette",
     "test_synthetic",
     "test_render_core",
     "test_mobi",

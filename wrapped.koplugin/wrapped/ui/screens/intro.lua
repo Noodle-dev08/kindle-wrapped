@@ -40,7 +40,7 @@ local function shelf(ctx, area, top, h)
             draw.rect(bb, x, y, w, sh, draw.INK)
         else
             draw.rect(bb, x, y, w, sh, draw.INK)
-            draw.rect(bb, x + line, y + line, w - 2 * line, sh - line, s[3] == 2 and draw.PAPER or draw.gray(0x70))
+            draw.rect(bb, x + line, y + line, w - 2 * line, sh - line, s[3] == 2 and draw.PAPER or poster.tone("intro_spine"))
         end
         -- Two bands near the top, like the hours card's spines.
         local band = s[3] == 1 and m.bg or draw.INK

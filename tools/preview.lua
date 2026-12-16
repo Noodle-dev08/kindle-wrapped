@@ -2,7 +2,9 @@
 Off-device preview: renders the nine e-ink screens to PNG files using KOReader's
 own Blitbuffer and FreeType code, so layouts can be checked without a Kindle.
 
-  luajit tools/preview.lua <koreader-source-dir> [out-dir] [real|demo|sparse|empty]
+  luajit tools/preview.lua <koreader-source-dir> [out-dir] [real|demo|sparse|empty] [color]
+
+Add "color" to draw them as a colour e-ink screen would (core/palette.lua).
 
 Needs a KOReader source checkout (for base/ffi/blitbuffer.lua, freetype.lua and
 frontend/ui/rendertext.lua) and libfreetype + libz (WSL Ubuntu has both). Device
@@ -16,6 +18,7 @@ local ffi = require("ffi")
 local KO = assert(arg[1], "usage: luajit tools/preview.lua <koreader-source-dir> [out-dir] [mode]")
 local OUT = arg[2] or "tmp/preview"
 local MODE = arg[3] or "demo"
+local COLOR = arg[4] == "color"
 local ROOT = (arg[0]:match("^(.*)/tools/preview%.lua$")) or "."
 local W, H = 1072, 1448
 
@@ -51,7 +54,7 @@ local fonts = require("wrapped/ui/fonts")
 fonts.init(ROOT .. "/wrapped.koplugin")
 local draw = require("wrapped/ui/draw")
 
--- PNG writer (8-bit gray) on zlib --------------------------------------------------
+-- PNG writer (8-bit gray, or 8-bit RGB in colour) on zlib -------------------------
 ffi.cdef[[
 unsigned long compressBound(unsigned long sourceLen);
 int compress2(uint8_t *dest, unsigned long *destLen, const uint8_t *source, unsigned long sourceLen, int level);
@@ -64,18 +67,28 @@ local function chunk(kind, data)
     local crc = zlib.crc32(0, ffi.cast("const uint8_t *", kind .. data), #kind + #data)
     return be32(#data) .. kind .. data .. be32(tonumber(crc))
 end
-local function write_png(bb, path)
+local function write_png(bb, path, rgb)
     local w, h = bb:getWidth(), bb:getHeight()
-    local raw = ffi.new("uint8_t[?]", (w + 1) * h)
+    local n = rgb and 3 or 1
+    local row = w * n + 1
+    local raw = ffi.new("uint8_t[?]", row * h)
     for y = 0, h - 1 do
-        raw[y * (w + 1)] = 0
-        for x = 0, w - 1 do raw[y * (w + 1) + 1 + x] = bb:getPixel(x, y):getColor8().a end
+        raw[y * row] = 0
+        for x = 0, w - 1 do
+            local i = y * row + 1 + x * n
+            if rgb then
+                local c = bb:getPixel(x, y):getColorRGB24()
+                raw[i], raw[i + 1], raw[i + 2] = c.r, c.g, c.b
+            else
+                raw[i] = bb:getPixel(x, y):getColor8().a
+            end
+        end
     end
-    local cap = ffi.new("unsigned long[1]", zlib.compressBound((w + 1) * h))
+    local cap = ffi.new("unsigned long[1]", zlib.compressBound(row * h))
     local out = ffi.new("uint8_t[?]", cap[0])
-    assert(zlib.compress2(out, cap, raw, (w + 1) * h, 6) == 0)
+    assert(zlib.compress2(out, cap, raw, row * h, 6) == 0)
     local f = assert(io.open(path, "wb"))
-    f:write("\137PNG\r\n\26\n", chunk("IHDR", be32(w) .. be32(h) .. "\8\0\0\0\0"),
+    f:write("\137PNG\r\n\26\n", chunk("IHDR", be32(w) .. be32(h) .. (rgb and "\8\2\0\0\0" or "\8\0\0\0\0")),
         chunk("IDAT", ffi.string(out, cap[0])), chunk("IEND", ""))
     f:close()
 end
@@ -171,7 +184,8 @@ package.preload["ffi/qrencode"] = function()
 end
 for i, name in ipairs(SCREENS) do
     local screen = require("wrapped/ui/screens/" .. name)
-    local bb = Blitbuffer.new(W, H, Blitbuffer.TYPE_BB8)
+    local bb = Blitbuffer.new(W, H, COLOR and Blitbuffer.TYPE_BBRGB32 or Blitbuffer.TYPE_BB8)
+    draw.set_color_mode(draw.can_color(bb, COLOR))
     bb:fill(draw.PAPER)
     local ctx = {
         bb = bb, W = W, H = H, u = W / 536, pad = math.floor(40 * W / 536),
@@ -182,6 +196,6 @@ for i, name in ipairs(SCREENS) do
     local ok, err = pcall(screen.paint, ctx)
     if not ok then print("FAIL", name, err) end
     local path = string.format("%s/%02d-%s.png", OUT, i, name)
-    write_png(bb, path)
+    write_png(bb, path, COLOR)
     print(string.format("%-9s %s  (%.2f s)", name, ok and "ok" or "ERROR", os.clock() - t0), path)
 end

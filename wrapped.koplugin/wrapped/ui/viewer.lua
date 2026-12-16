@@ -95,6 +95,10 @@ end
 -- A screen error must never take KOReader down: log it and paint a message instead.
 function Viewer:paintTo(bb, x, y)
     self.cover_pending = false   -- set by the cover widget when it drew a placeholder
+    -- Colour screens get the colour palette, following KOReader's own "Color rendering"
+    -- setting (Screen:isColorEnabled), so turning that off brings back the gray look.
+    draw.set_color_mode(draw.can_color(bb, Screen.isColorEnabled and Screen:isColorEnabled()),
+        Screen.isBGRFrameBuffer and Screen:isBGRFrameBuffer())
     bb:paintRect(x, y, self.dimen.w, self.dimen.h, draw.PAPER)
     local screen = self.screens[self.index]
     local ok, err = pcall(screen.paint, self:context(bb))

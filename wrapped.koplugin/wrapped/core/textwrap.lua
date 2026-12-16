@@ -41,4 +41,13 @@ function textwrap.wrap(text, max_width, measure, max_lines)
     return lines
 end
 
+--- Unicode code point of one UTF-8 character (for drawing glyphs one by one).
+function textwrap.codepoint(ch)
+    local b1, b2, b3, b4 = ch:byte(1, 4)
+    if b1 < 0x80 then return b1 end
+    if b1 < 0xE0 then return (b1 - 0xC0) * 0x40 + (b2 - 0x80) end
+    if b1 < 0xF0 then return ((b1 - 0xE0) * 0x40 + (b2 - 0x80)) * 0x40 + (b3 - 0x80) end
+    return (((b1 - 0xF0) * 0x40 + (b2 - 0x80)) * 0x40 + (b3 - 0x80)) * 0x40 + (b4 - 0x80)
+end
+
 return textwrap

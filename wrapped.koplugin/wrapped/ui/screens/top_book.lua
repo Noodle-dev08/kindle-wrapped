@@ -63,8 +63,8 @@ function screen.paint(ctx)
         ch = min(floor(280 * s), a.bottom - a.top - floor(40 * s) - text_h - strip_h - floor(30 * s))
         tops = poster.stack(a, { floor(40 * s) + ch + floor(16 * s) + text_h, strip_h })
         local cy = tops[1] + floor(40 * s) + floor(ch / 2)
-        poster.sunburst(bb, ctx.W / 2, cy, ctx.H, 18, draw.gray(0xC4), 0.05)
-        poster.ring(bb, ctx.W / 2, cy, ch * 0.72, 2 * s, draw.gray(0xAA))
+        poster.sunburst(bb, ctx.W / 2, cy, ctx.H, 18, poster.tone("top_rays"), 0.05)
+        poster.ring(bb, ctx.W / 2, cy, ch * 0.72, 2 * s, poster.tone("top_ring"))
     end)
     local bb, m = ctx.bb, area.m
     if not book then

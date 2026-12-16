@@ -1,6 +1,7 @@
 --[[--
-The poster look of the story cards (web/cards.js), in grayscale for e-ink.
-Each screen is a poster in one "mood": the card's colours mapped to gray by
+The poster look of the story cards (web/cards.js), for e-ink: in gray, or in the
+cards' brand colours on a colour screen (core/palette.lua).
+Each screen is a poster in one "mood". In gray, the card's colours are mapped by
 luminance (Hot Pink -> mid gray, Card Pink -> light gray, charcoal -> near black).
 Motifs: pixel stars, halftone dots, sunbursts, hard offset shadows, tickets.
 Nothing is rotated: the Blitbuffer only turns in 90 degree steps, so the
@@ -11,30 +12,54 @@ Sizes are in card units: S = screen width / 360, the cards' 360-unit grid.
 
 local draw = require("wrapped/ui/draw")
 local fonts = require("wrapped/ui/fonts")
+local palette = require("wrapped/core/palette")
 local shapes = require("wrapped/core/shapes")
 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 
 local poster = {}
 
-local g = draw.gray
 local INK, PAPER = draw.INK, draw.PAPER
 
--- Pink #FF5CAD has luminance 0x96 and Card Pink #FAC0DA 0xD5; both are lifted a
--- little so black text keeps strong contrast on the panel.
-poster.MOODS = {
-    hot   = { bg = g(0xB4), fg = INK,   accent = PAPER,   soft = g(0x2A), shadow = INK,     dots = g(0x96), rule = g(0x33) },
-    night = { bg = g(0x1E), fg = PAPER, accent = g(0xA8), soft = g(0xB4), shadow = g(0x6E), dots = g(0x3A), rule = g(0x5A) },
-    blush = { bg = g(0xDC), fg = INK,   accent = g(0x9A), soft = g(0x3A), shadow = INK,     dots = g(0xC4), rule = g(0x33) },
-    paper = { bg = PAPER,   fg = INK,   accent = g(0x9A), soft = g(0x4A), shadow = g(0xA0), dots = g(0xDD), rule = g(0x33) },
-}
+-- The mood and tone colours come from core/palette.lua: the gray palette on
+-- black-and-white screens, the brand colours when draw.color_mode is on.
+-- Converted to Blitbuffer colours once per mode.
+local converted = {}
+
+local function current()
+    local mode = draw.color_mode and (draw.bgr and "color_bgr" or "color") or "gray"
+    if not converted[mode] then
+        local p = palette.get(draw.color_mode and "color" or "gray")
+        local moods, tones = {}, {}
+        for name, m in pairs(p.moods) do
+            moods[name] = { name = name }
+            for k, v in pairs(m) do moods[name][k] = draw.hex(v) end
+        end
+        for k, v in pairs(p.tones) do
+            if type(v) == "table" then
+                tones[k] = {}
+                for i, c in ipairs(v) do tones[k][i] = draw.hex(c) end
+            else
+                tones[k] = draw.hex(v)
+            end
+        end
+        converted[mode] = { moods = moods, tones = tones }
+    end
+    return converted[mode]
+end
+
+--- Colours of a mood ("hot" | "night" | "blush" | "paper"): bg, fg, accent, soft, shadow, dots, rule.
+function poster.mood(name) local c = current() return c.moods[name] or c.moods.paper end
+
+--- A per-screen colour by name (palette tones: streak, spines, top_rays, ...).
+function poster.tone(name) return current().tones[name] end
 
 --- Fills the screen with the mood, calls decorate(bb, S, m, area) for background motifs,
 --- draws the header on top and returns the content area
 --- { top, bottom, x, w, S, compact, m } (the footer is drawn by the screen, last).
 function poster.frame(ctx, mood, label, decorate)
     local chrome = require("wrapped/ui/widgets/chrome")
-    local m = poster.MOODS[mood] or poster.MOODS.paper
+    local m = poster.mood(mood)
     local S = ctx.W / 360
     ctx.m, ctx.S = m, S
     draw.rect(ctx.bb, 0, 0, ctx.W, ctx.H, m.bg)
@@ -225,7 +250,7 @@ function poster.empty(ctx, area, heading, text)
     local text_top = top + floor(poster.LEAD_H * S) + gap
     poster.lines(ctx.bb, face, lines, area.x, text_top + floor(24 * S), lh, m.soft)
     poster.star(ctx.bb, ctx.W - area.x - floor(30 * S), text_top - floor(30 * S), 3 * S, PAPER, INK,
-        m.bg ~= poster.MOODS.hot.bg and m.accent or nil)
+        m.name ~= "hot" and m.accent or nil)
 end
 
 return poster

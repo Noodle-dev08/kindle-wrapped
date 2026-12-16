@@ -54,7 +54,7 @@ local function calendars(ctx, area, y0, cell, cg, block_w, row_h)
             local x = bx + (slot % 7) * (cell + cg)
             local y = by + floor(14 * S) + floor(slot / 7) * (cell + cg)
             local date = string.format("%04d-%02d-%02d", data.year, mo, d)
-            local color = in_streak[date] and draw.INK or draw.gray(LEVELS[levels[date] or 0])
+            local color = in_streak[date] and poster.tone("streak") or draw.gray(LEVELS[levels[date] or 0])
             draw.rect(bb, x, y, cell, cell, color)
         end
     end

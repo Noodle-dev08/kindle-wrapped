@@ -5,10 +5,12 @@ these directly (no widget tree), which keeps each screen one cheap paint pass.
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local ffi = require("ffi")
 local RenderText = require("ui/rendertext")
 local util = require("util")
 local dither = require("wrapped/core/dither")
 local fonts = require("wrapped/ui/fonts")
+local palette = require("wrapped/core/palette")
 local textwrap = require("wrapped/core/textwrap")
 
 local floor = math.floor
@@ -21,6 +23,56 @@ draw.PAPER = Blitbuffer.COLOR_WHITE
 --- Gray from a mockup hex value (0x33 = #333). The warm mockup grays map to
 --- their luminance: #B5B2A8 -> 0xB2, #DAD7CD -> 0xD7.
 function draw.gray(v) return Blitbuffer.Color8(v) end
+
+-- Colour mode: on while KOReader draws in colour into an RGB framebuffer
+-- (the viewer sets it before every paint). Gray screens never turn it on.
+draw.color_mode = false
+draw.bgr = false   -- framebuffer stores blue first (some Kobos): swap r and b
+
+local RGB_TYPES = {
+    [Blitbuffer.TYPE_BBRGB16] = true, [Blitbuffer.TYPE_BBRGB24] = true, [Blitbuffer.TYPE_BBRGB32] = true,
+}
+
+--- True when `bb` can hold colour and KOReader's colour rendering is on.
+function draw.can_color(bb, color_enabled)
+    return color_enabled and bb ~= nil and RGB_TYPES[bb:getType()] == true
+end
+
+function draw.set_color_mode(on, bgr)
+    draw.color_mode = on and true or false
+    draw.bgr = bgr and true or false
+end
+
+--- A Blitbuffer colour from 0xRRGGBB (core/palette.lua). Gray values stay Color8,
+--- so a gray palette draws exactly as before.
+function draw.hex(c)
+    local r, g, b = palette.rgb(c)
+    if r == g and g == b then return Blitbuffer.Color8(r) end
+    if draw.color_mode then
+        if draw.bgr then r, b = b, r end
+        return Blitbuffer.ColorRGB32(r, g, b, 0xFF)
+    end
+    return Blitbuffer.Color8(palette.luma(c))
+end
+
+local RGB32 = ffi.typeof(Blitbuffer.ColorRGB32(0, 0, 0, 0))
+local function is_rgb(color) return ffi.istype(RGB32, color) end
+
+-- RenderText blends glyphs through Color8 (gray) only; coloured text needs the
+-- RGB32 blend. Same loop as RenderText:renderUtf8Text, with kerning.
+local function render_rgb(bb, x, baseline, face, text, color, kerning)
+    local pen, prev = 0, 0
+    for _, ch in ipairs(util.splitToChars(text)) do
+        local code = textwrap.codepoint(ch)
+        local glyph = RenderText:getGlyph(face, code, false)
+        if kerning and prev ~= 0 then pen = pen + face.ftsize:getKerning(prev, code) end
+        bb:colorblitFromRGB32(glyph.bb, x + pen + glyph.l, baseline - glyph.t, 0, 0,
+            glyph.bb:getWidth(), glyph.bb:getHeight(), color)
+        pen = pen + glyph.ax
+        prev = code
+    end
+    return pen
+end
 
 local HUGE = 100000
 
@@ -43,12 +95,15 @@ end
 function draw.text(bb, face, text, x, baseline, color, tracking)
     x, baseline = floor(x), floor(baseline)
     color = color or draw.INK
+    local rgb = is_rgb(color) and bb.colorblitFromRGB32 ~= nil
     if not tracking or tracking == 0 then
+        if rgb then return render_rgb(bb, x, baseline, face, text, color, true) end
         return RenderText:renderUtf8Text(bb, x, baseline, face, text, true, false, color) or 0
     end
     local pen = x
     for _, ch in ipairs(util.splitToChars(text)) do
-        RenderText:renderUtf8Text(bb, pen, baseline, face, ch, false, false, color)
+        if rgb then render_rgb(bb, pen, baseline, face, ch, color, false)
+        else RenderText:renderUtf8Text(bb, pen, baseline, face, ch, false, false, color) end
         pen = pen + RenderText:sizeUtf8Text(0, HUGE, face, ch, false, false).x + tracking
     end
     return pen - x - tracking
@@ -84,7 +139,10 @@ end
 
 function draw.rect(bb, x, y, w, h, color)
     x, y, w, h = floor(x), floor(y), floor(w), floor(h)
-    if w > 0 and h > 0 then bb:paintRect(x, y, w, h, color or draw.INK) end
+    if w <= 0 or h <= 0 then return end
+    -- paintRect fills in gray whatever the colour; RGB colours need paintRectRGB32.
+    if is_rgb(color) and bb.paintRectRGB32 then bb:paintRectRGB32(x, y, w, h, color)
+    else bb:paintRect(x, y, w, h, color or draw.INK) end
 end
 
 --- Outline of thickness `t` drawn inside the box.

@@ -126,6 +126,7 @@ Time-box a desktop KOReader emulator on this machine (WSL2 or a Linux build) to 
 4. The cover wall shows every finished book on one screen.
 5. Share screen: QR scans from the owner's phone on the same Wi-Fi; the phone page loads; cards render; Save works; the server stops when leaving the screen.
 6. No lasting changes to KOReader settings or the owner's data; the device stays responsive (check memory and battery behavior); uninstall = delete the plugin folder.
+7. Colour e-ink (needs a colour device; the owner's PW4 is gray): the 9 screens use the brand colours, covers are in colour, small text stays sharp, and turning KOReader's Color rendering off brings back the gray screens. On the gray PW4, check the screens look exactly as before.
 
 ## 12. Milestones and gates
 - **M0 Recon**: create the repo skeleton, clone the KOReader reference, inspect the real DB schema (ask the owner to run `pull-stats.ps1`), write down findings in `docs/how-it-works.md`.

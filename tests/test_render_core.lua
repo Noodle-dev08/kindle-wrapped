@@ -21,6 +21,13 @@ return function(t)
 
     local function measure(s) return #s end     -- 1 px per byte
 
+    t.test("wrap: UTF-8 code points", function()
+        t.eq(textwrap.codepoint("A"), 65)
+        t.eq(textwrap.codepoint("\194\183"), 0xB7)          -- middle dot ·
+        t.eq(textwrap.codepoint("\226\134\146"), 0x2192)    -- arrow →
+        t.eq(textwrap.codepoint("\240\159\147\150"), 0x1F4D6)   -- open book emoji
+    end)
+
     t.test("wrap: greedy lines within width", function()
         t.eq(textwrap.wrap("Every page you turned this year", 15, measure),
             { "Every page you", "turned this", "year" })

@@ -18,11 +18,14 @@ use as `cover_key`), not by its path, and books get moved between folders. So:
        <md5>.thumb.png       an 8-bit grayscale thumbnail sized for the largest
                              e-ink use (the top-book cover), so screens never
                              decode a 2 MP JPEG twice
-       index.json            md5 -> {src, original, thumb, w, h}, and misses
+       <md5>.color.png       the same thumbnail in colour, only on colour screens
+                             (KOReader decodes JPEGs in gray on gray screens)
+       index.json            md5 -> {src, original, thumb, color, w, h}, and misses
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
 local DataStorage = require("datastorage")
+local Device = require("device")
 local DocSettings = require("docsettings")
 local ReadHistory = require("readhistory")
 local RenderImage = require("ui/renderimage")
@@ -80,6 +83,9 @@ function Covers:new(o)
     setmetatable(o, self)
     o.dir = o.dir or Covers.default_dir()
     o.mem = {}            -- "md5 WxH" -> Blitbuffer, freed in :free()
+    -- Colour thumbnails are made only where they can be shown, and where KOReader
+    -- decodes images in colour at all (both follow the hardware, not the setting).
+    if o.color == nil then o.color = Device.hasColorScreen and Device:hasColorScreen() or false end
     o.report = { real = 0, fallback = 0, sources = {}, missing = {} }
     return o
 end
@@ -325,7 +331,12 @@ local function to_gray(bb)
     return g
 end
 
---- Writes <md5>.thumb.png from image bytes or a Blitbuffer. Returns w, h or nil.
+local COLOR_TYPES = {
+    [Blitbuffer.TYPE_BBRGB16] = true, [Blitbuffer.TYPE_BBRGB24] = true, [Blitbuffer.TYPE_BBRGB32] = true,
+}
+
+--- Writes <md5>.thumb.png (and, on a colour screen, <md5>.color.png) from image
+--- bytes or a Blitbuffer. Returns w, h, colour file name (or nil), or nil.
 function Covers:write_thumb(md5, cover)
     local bb = cover.bb
     if cover.bytes then bb = RenderImage:renderImageData(cover.bytes, #cover.bytes, false) end
@@ -334,10 +345,32 @@ function Covers:write_thumb(md5, cover)
     local tw, th = layout.contain(bb:getWidth(), bb:getHeight(), bw, bh)
     local scaled = RenderImage:scaleBlitBuffer(bb, tw, th, false)
     if scaled ~= bb and bb ~= cover.bb then bb:free() end
-    local gray = to_gray(scaled == cover.bb and scaled:copy() or scaled)
+    local src = scaled == cover.bb and scaled:copy() or scaled
+    local color_name
+    if self.color and COLOR_TYPES[src:getType()] then
+        -- Decoded images are BGR on BGR framebuffers (some Kobos): writePNG swaps them back.
+        local bgr = Screen.isBGRFrameBuffer and Screen:isBGRFrameBuffer() or false
+        if pcall(src.writePNG, src, self.dir .. "/" .. md5 .. ".color.png", bgr) then
+            color_name = md5 .. ".color.png"
+        end
+    end
+    local gray = to_gray(src)
     local ok = pcall(gray.writePNG, gray, self.dir .. "/" .. md5 .. ".thumb.png")
     gray:free()
-    return ok and tw or nil, th
+    if not ok then return nil end
+    return tw, th, color_name
+end
+
+--- Adds the colour thumbnail to a book cached before (or on a gray screen), from
+--- its cached original. Marks the entry so a gray-only original is tried once.
+function Covers:add_color(md5)
+    local e = self:load_index().books[md5]
+    if not (e and e.original) then return end
+    local bytes = read_file(self.dir .. "/" .. e.original)
+    local ok, w, _, color_name = false, nil, nil, nil
+    if bytes then ok, w, _, color_name = pcall(self.write_thumb, self, md5, { bytes = bytes }) end
+    if not (ok and w) then logger.warn("Wrapped: colour thumbnail failed for", md5) end
+    e.color, e.color_tried = color_name, true
 end
 
 -- Preparing all covers for a Wrapped result ---------------------------------
@@ -379,7 +412,11 @@ function Covers:prepare_async(result, done)
         if self.cancelled then return end
         i = i + 1
         local job = queue[i]
-        if job then
+        if job and job.add_color then
+            pcall(self.add_color, self, job.md5)
+            UIManager:scheduleIn(0.05, step)
+            return
+        elseif job then
             local ok2, entry = pcall(self.resolve, self, job.md5, job.book, job.path)
             self:load_index().books[job.md5] = ok2 and entry or { none = true, at = os.time() }
             if not ok2 then logger.warn("Wrapped: cover failed for", job.book.title, entry) end
@@ -402,7 +439,8 @@ function Covers:prepare(result)
     end
     local ok, err = pcall(function()
         for _, job in ipairs(self:plan(books)) do
-            self:load_index().books[job.md5] = self:resolve(job.md5, job.book, job.path)
+            if job.add_color then self:add_color(job.md5)
+            else self:load_index().books[job.md5] = self:resolve(job.md5, job.book, job.path) end
         end
         self:save_index()
     end)
@@ -412,6 +450,8 @@ function Covers:prepare(result)
 end
 
 --- The books whose cover still has to be found, with their file paths (if found).
+--- On a colour screen, also the cached covers that still lack a colour thumbnail
+--- (cached before, or on a gray screen): those jobs only decode the cached original.
 function Covers:plan(books)
     local index = self:load_index()
     local now = os.time()
@@ -421,6 +461,9 @@ function Covers:plan(books)
         local thumb_ok = e and e.thumb and exists(self.dir .. "/" .. e.thumb)
         if not thumb_ok and not (e and e.none and now - (e.at or 0) < MISS_RETRY_SECONDS) then
             pending[b.cover_key] = b
+        elseif thumb_ok and self.color and not e.color_tried
+                and not (e.color and exists(self.dir .. "/" .. e.color)) then
+            queue[#queue + 1] = { md5 = b.cover_key, book = b, add_color = true }
         end
     end
     if not next(pending) then return queue end
@@ -472,30 +515,35 @@ function Covers:resolve(md5, book, path)
         entry.original = md5 .. ".png"
         pcall(cover.bb.writePNG, cover.bb, self.dir .. "/" .. entry.original)
     end
-    local ok, w, h = pcall(self.write_thumb, self, md5, cover)
+    local ok, w, h, color_name = pcall(self.write_thumb, self, md5, cover)
     if cover.bb then cover.bb:free() end
     if not ok or not w then return { none = true, at = os.time() } end
     entry.thumb, entry.w, entry.h = md5 .. ".thumb.png", w, h
+    entry.color, entry.color_tried = color_name, self.color or nil
     return entry
 end
 
 -- Drawing -------------------------------------------------------------------
 
---- A w x h grayscale Blitbuffer of the cover (crop-to-fill), or nil for the fallback.
---- Cached in memory until :free().
+--- A w x h Blitbuffer of the cover (crop-to-fill), or nil for the fallback: in
+--- colour while the screens draw in colour (ui/draw.lua color_mode) and a colour
+--- thumbnail exists, else grayscale. Cached in memory until :free().
 function Covers:get(md5, w, h)
     if self.demo or not md5 then return nil end
     w, h = math.floor(w), math.floor(h)
-    local key = md5 .. " " .. w .. "x" .. h
-    if self.mem[key] ~= nil then return self.mem[key] or nil end
     local e = self:load_index().books[md5]
+    local color = require("wrapped/ui/draw").color_mode and e and e.color
+        and exists(self.dir .. "/" .. e.color) and true or false
+    local key = md5 .. " " .. w .. "x" .. h .. (color and " color" or "")
+    if self.mem[key] ~= nil then return self.mem[key] or nil end
     local bb
     if e and e.thumb then
-        local ok, thumb = pcall(RenderImage.renderImageFile, RenderImage, self.dir .. "/" .. e.thumb, false)
+        local file = self.dir .. "/" .. (color and e.color or e.thumb)
+        local ok, thumb = pcall(RenderImage.renderImageFile, RenderImage, file, false)
         if ok and thumb then
             local fit = layout.cover_fit(thumb:getWidth(), thumb:getHeight(), w, h)
             local scaled = RenderImage:scaleBlitBuffer(thumb, fit.w, fit.h, false)
-            bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+            bb = Blitbuffer.new(w, h, color and Blitbuffer.TYPE_BBRGB32 or Blitbuffer.TYPE_BB8)
             bb:blitFrom(scaled, 0, 0, fit.x, fit.y, w, h)
             if scaled ~= thumb then scaled:free() end
             thumb:free()

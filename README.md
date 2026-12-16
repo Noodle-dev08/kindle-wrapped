@@ -142,6 +142,9 @@ Plug in your Kindle and delete the `wrapped.koplugin` folder from `koreader/plug
 **Does it work on other e-readers?**
 It was made and tested on a Kindle Paperwhite (10th generation). It may work on other e-readers that run KOReader, such as Kobo, but that hasn't been tested.
 
+**I have a colour e-reader. Will it be in colour?**
+Yes. On a colour screen (like a Kindle Colorsoft or a Kobo with a colour screen) the screens and the book covers come out in colour, in the same pinks as the story cards. If you prefer black and white, turn off **Color rendering** in KOReader's screen settings. The colour version has only been checked on a computer so far, not on a real colour e-reader.
+
 More help: [the full install guide](docs/install.md).
 
 ---
@@ -179,8 +182,9 @@ The tests and tools need [LuaJIT](https://luajit.org) (on Windows, inside WSL Ub
 
 | Task | Command |
 |---|---|
-| Unit tests (106) | `luajit tests/run.lua` (Windows: `powershell scripts/test.ps1`) |
+| Unit tests (112) | `luajit tests/run.lua` (Windows: `powershell scripts/test.ps1`) |
 | Render the 9 e-ink screens to PNG | `luajit tools/preview.lua <koreader-source> tmp/preview demo` |
+| Same, as a colour e-ink screen | `luajit tools/preview.lua <koreader-source> tmp/preview-color demo color` |
 | Build test data for the phone page | `luajit tools/make_json.lua demo` |
 | Serve the phone page locally | `python tools/dev_server.py 8765`, then open http://localhost:8765/ |
 | Sample statistics database | `luajit scripts/make-demo-data.lua` |

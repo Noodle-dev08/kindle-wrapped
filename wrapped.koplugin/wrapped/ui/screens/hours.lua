@@ -31,8 +31,7 @@ function hours.caption(monthly, top)
     return format.month_name(top) .. " was your biggest month: " .. amount .. "."
 end
 
--- Spine tones for ordinary months; the biggest month is paper white.
-local TONES = { 0xD8, 0xA8, 0x80 }
+-- Spine tones for ordinary months and the biggest month: palette tones "spines", "spine_top".
 
 local function shelf(ctx, area, top, h, monthly)
     local bb, S, m = ctx.bb, ctx.S, ctx.m
@@ -53,7 +52,7 @@ local function shelf(ctx, area, top, h, monthly)
             draw.outline(bb, x, base - floor(16 * S), sw, floor(16 * S), band, m.rule)
         else
             local sh = max(floor(22 * S), floor(v / best * tall + 0.5))
-            local color = i == biggest and draw.PAPER or draw.gray(TONES[(i - 1) % 3 + 1])
+            local color = i == biggest and poster.tone("spine_top") or poster.tone("spines")[(i - 1) % 3 + 1]
             draw.rect(bb, x, base - sh, sw, sh, color)
             draw.rect(bb, x, base - sh + floor(7 * S), sw, band, draw.gray(0x33))
             draw.rect(bb, x, base - sh + floor(11 * S), sw, band, draw.gray(0x33))
