@@ -143,7 +143,7 @@ Plug in your Kindle and delete the `wrapped.koplugin` folder from `koreader/plug
 It was made and tested on a Kindle Paperwhite (10th generation). It may work on other e-readers that run KOReader, such as Kobo, but that hasn't been tested.
 
 **I have a colour e-reader. Will it be in colour?**
-Yes. On a colour screen (like a Kindle Colorsoft or a Kobo with a colour screen) the screens and the book covers come out in colour, in the same pinks as the story cards. If you prefer black and white, turn off **Color rendering** in KOReader's screen settings. The colour version has only been checked on a computer so far, not on a real colour e-reader.
+Yes. On a colour screen (like a Kindle Colorsoft or a Kobo with a colour screen) the screens and the book covers come out in colour, in the same pinks as the story cards. If you prefer black and white, turn off **Color rendering** in KOReader's screen settings.
 
 More help: [the full install guide](docs/install.md).
 
